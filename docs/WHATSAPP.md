@@ -10,7 +10,7 @@ No iPhone, o link comum pode abrir o WhatsApp pessoal. Não há garantia de esco
 
 ## Avisos no aplicativo
 
-Às 09h de Brasília, dois dias antes, o atendimento entra na lista da tela principal e no sino. Permanece até a marcação manual de envio ou o início do atendimento. Cancelados, concluídos, ausências e atendimentos passados não entram. A lista atualiza com a tela aberta e ao retornar ao aplicativo. Agendamentos feitos com menos de dois dias também aparecem quando já chegou o prazo.
+Às 09h de Brasília, um dia antes, o atendimento entra na lista da tela principal e no sino. Permanece até a marcação manual de envio ou o início do atendimento. Cancelados, concluídos, ausências e atendimentos passados não entram. A lista atualiza com a tela aberta e ao retornar ao aplicativo. Agendamentos feitos com menos de um dia também aparecem quando já chegou o prazo.
 
 ## Notificações no iPhone
 
@@ -31,3 +31,7 @@ O aviso exibe somente a quantidade de lembretes; não inclui nomes, preços ou t
 - O service worker não guarda páginas ou respostas privadas em cache.
 
 As migrações 002 e 003 são adicionais e preservam os cadastros existentes. Os testes cobrem valores, telefones, horário de Brasília, remarcações, duplicidade, autorização e restrições do worker. A entrega real deve ser conferida pelo botão de teste no iPhone da profissional.
+
+## Modelos personalizados
+
+Em Mensagens, edite separadamente os textos de confirmação e lembrete. Os botões inserem nome, data, horário, procedimentos, endereço, valor, sinal, saldo, resumo dos pagamentos e nome do ateliê. A prévia usa dados fictícios. Salvar não envia mensagens; cada abertura do WhatsApp continua exigindo a revisão e o envio manual.

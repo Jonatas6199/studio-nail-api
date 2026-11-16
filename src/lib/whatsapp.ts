@@ -1,3 +1,4 @@
+import { DEFAULT_TEMPLATES, renderMessage, type MessageTemplates } from "./message-templates";
 import { addDays, paidFor, type Appointment, type MessageContext, type MessageKind, type Store } from "./model";
 
 export function whatsappNumber(raw: string): string | null {
@@ -27,20 +28,7 @@ export function messageReceipt(store: Store, a: Appointment, kind: MessageKind) 
   const context = contextKey(messageContext(store, a));
   return store.messages?.find(m => m.appointmentId === a.id && m.kind === kind && contextKey(m.context) === context);
 }
-const amount = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
-export function appointmentMessage(context: MessageContext, kind: MessageKind): string {
-  const c = context; const date = c.date.split("-").reverse().join("/");
-  const greeting = `Olá, ${c.client}!`;
-  const intro = kind === "confirmation" ? `Agendamento confirmado para o dia ${date} às ${c.time} horas.` : `Passando para lembrar do seu agendamento no dia ${date} às ${c.time} horas.`;
-  const lines = [greeting, "", intro, "", `Procedimento${c.procedures.length > 1 ? "s" : ""}: ${c.procedures.join(" + ")}`, `Endereço: ${c.address || "[informe o endereço]"}`, `Valor do atendimento: ${c.pricePending ? "a definir" : amount(c.price)}`];
-  if (c.deposit > 0) lines.push(`Sinal já recebido: ${amount(c.deposit)}`);
-  if (c.paid > c.deposit && c.paid < c.price) lines.push(`Total já recebido: ${amount(c.paid)}`);
-  if (c.pricePending) { /* The amount is still unknown, not a free appointment. */ }
-  else if (c.paid >= c.price) lines.push(c.price ? "Pagamento integral já recebido." : "Atendimento sem cobrança.");
-  else lines.push(`Valor restante: ${amount(Math.max(0, c.price - c.paid))}`);
-  lines.push("", kind === "confirmation" ? "Te espero! ✨" : "Te espero! Se precisar de algo, me avise. ✨", c.business);
-  return lines.join("\n");
-}
+export function appointmentMessage(context: MessageContext, kind: MessageKind, templates?: Partial<MessageTemplates>): string { return renderMessage(context, templates?.[kind] ?? DEFAULT_TEMPLATES[kind]); }
 export function whatsappLink(phone: string, text: string): string | null {
   const number = whatsappNumber(phone);
   return number ? `https://wa.me/${number}?text=${encodeURIComponent(text)}` : null;
@@ -52,5 +40,5 @@ export function saoPauloNow(now = new Date()) {
 }
 export function pendingReminders(store: Store, now = new Date()) {
   const current = saoPauloNow(now);
-  return store.appointments.filter(a => a.status === "scheduled" && !a.timeUnknown && `${a.date}T${a.time}` >= `${current.date}T${current.time}` && `${addDays(a.date, -2)}T09:00` <= `${current.date}T${current.time}` && !messageReceipt(store, a, "reminder")).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  return store.appointments.filter(a => a.status === "scheduled" && !a.timeUnknown && `${a.date}T${a.time}` >= `${current.date}T${current.time}` && `${addDays(a.date, -1)}T09:00` <= `${current.date}T${current.time}` && !messageReceipt(store, a, "reminder")).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
 }

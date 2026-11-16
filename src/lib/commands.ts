@@ -1,3 +1,4 @@
+import { validTemplate } from "./message-templates";
 import { z } from "zod";
 import { CATEGORIES, COLORS, METHODS, type Store } from "./model";
 
@@ -19,7 +20,9 @@ const appointment = z.object({
 }).strict().refine(a => { const [h, m] = a.time.split(":").map(Number); return h * 60 + m + a.duration <= 1440; }, "O atendimento precisa terminar no mesmo dia.").refine(a => !a.pricePending || a.price === 0).refine(a => !a.timeUnknown || a.time === "00:00");
 const messageContext = z.object({ client: name(100), phone: text(24), date, time, procedures: z.array(name(100)).min(1).max(20), price: cents, paid: cents, deposit: cents, address: text(300), business: name(80), pricePending: z.boolean().optional(), timeUnknown: z.boolean().optional() }).strict();
 
+const template = z.string().trim().min(1).max(2000).refine(validTemplate);
 export const commandSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("messages.templates"), templates: z.object({ confirmation: template, reminder: template }).strict() }).strict(),
   z.object({ type: z.literal("client.save"), client }).strict(),
   z.object({ type: z.literal("procedure.save"), procedure }).strict(),
   z.object({ type: z.literal("appointment.save"), appointment, client: client.optional(), payment: payment.optional() }).strict(),

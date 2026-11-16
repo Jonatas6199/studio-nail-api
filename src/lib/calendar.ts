@@ -1,0 +1,29 @@
+import { addDays, clockTime, conflicts, dateObject, isoDate, minutes, type Appointment, type Store } from "./model";
+
+export function shiftMonth(date: string, delta: number) { const d=dateObject(`${date.slice(0,7)}-01`); d.setMonth(d.getMonth()+delta); return isoDate(d); }
+export function monthDates(date: string) { const first=`${date.slice(0,7)}-01`, offset=(dateObject(first).getDay()+6)%7; return Array.from({length:42},(_,i)=>addDays(first,i-offset)); }
+export function appointmentGaps(appointments: Appointment[]) {
+  const active=appointments.filter(a=>!a.timeUnknown&&["scheduled","completed"].includes(a.status)).sort((a,b)=>a.time.localeCompare(b.time));
+  const gaps:{time:string;end:string;duration:number}[]=[];let end:number|undefined;
+  for(const a of active){const start=minutes(a.time);if(end!==undefined&&start>end)gaps.push({time:clockTime(end),end:a.time,duration:start-end});end=Math.max(end??0,start+a.duration);}
+  return gaps;
+}
+export type CalendarEntry = {kind:"appointment";time:string;key:string;appointment:Appointment} | {kind:"free";time:string;key:string} | {kind:"gap";time:string;key:string;end:string;duration:number};
+export function calendarEntries(store: Store,date: string,visible: Appointment[],showFree=true):CalendarEntry[]{
+  const appts=visible.filter(a=>a.date===date);
+  const entries:CalendarEntry[]=appts.map(a=>({kind:"appointment",time:a.timeUnknown?"99:99":a.time,key:a.id,appointment:a}));
+  if(showFree){
+    for(const time of store.availability[date]??[])if(!conflicts(store,{id:"free",date,time,duration:1}).length)entries.push({kind:"free",time,key:`free-${time}`});
+    for(const gap of appointmentGaps(store.appointments.filter(a=>a.date===date)))entries.push({kind:"gap",...gap,key:`gap-${gap.time}`});
+  }
+  const rank={appointment:0,gap:1,free:2};
+  return entries.sort((a,b)=>a.time.localeCompare(b.time)||rank[a.kind]-rank[b.kind]||a.key.localeCompare(b.key));
+}
+
+export function monthlySummary(store:Store,year="all") {
+  const rows=new Map<string,{month:string;completed:number;received:number}>();
+  const get=(date:string)=>{const month=date.slice(0,7);if(year!=="all"&&!month.startsWith(`${year}-`))return null;if(!rows.has(month))rows.set(month,{month,completed:0,received:0});return rows.get(month)!;};
+  for(const a of store.appointments)if(a.status==="completed"){const row=get(a.date);if(row)row.completed++;}
+  for(const p of store.payments){if(p.amount<=0)continue;const row=get(p.date);if(row)row.received+=p.amount;}
+  return [...rows.values()].sort((a,b)=>b.month.localeCompare(a.month));
+}

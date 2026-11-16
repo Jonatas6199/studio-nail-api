@@ -28,7 +28,9 @@ test("reminders become due at 09:00 in Sao Paulo and persist, except after manua
   const store = createDemo("2026-11-11"); store.appointments = [store.appointments.find(a => a.id === "a5")!];
   const a = store.appointments[0]; assert.equal(a.date,"2026-11-13");
   assert.equal(pendingReminders(store,new Date("2026-11-11T11:59:00Z")).length,0);
-  assert.equal(pendingReminders(store,new Date("2026-11-11T12:00:00Z")).length,1);
+  assert.equal(pendingReminders(store,new Date("2026-11-11T12:00:00Z")).length,0);
+  assert.equal(pendingReminders(store,new Date("2026-11-12T11:59:00Z")).length,0);
+  assert.equal(pendingReminders(store,new Date("2026-11-12T12:00:00Z")).length,1);
   assert.equal(pendingReminders(store,new Date("2026-11-12T14:00:00Z")).length,1);
   store.messages = [{ appointmentId:a.id, kind:"reminder", context:messageContext(store,a), sentAt:new Date().toISOString() }];
   assert.equal(pendingReminders(store,new Date("2026-11-12T14:00:00Z")).length,0);

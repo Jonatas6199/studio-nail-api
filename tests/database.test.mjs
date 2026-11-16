@@ -147,23 +147,24 @@ test("scheduled push obeys the 09:00 boundary, leases jobs, deduplicates deliver
     await db.exec("reset role; update public.nail_push_subscriptions set retry_after=now()-interval '1 minute'; set role nail_push_worker");
     return (await db.query("select public.nail_claim_push(20,$1::timestamptz) as jobs",[now])).rows[0].jobs;
   }
-  assert.equal((await claim("2026-12-13T11:59:00Z")).length,0);
-  let jobs=await claim("2026-12-13T12:00:00Z"); assert.equal(jobs.length,1); assert.equal(jobs[0].items.length,1);
-  const leased=await db.query("select public.nail_claim_push(20,'2026-12-13T12:00:00Z') as jobs"); assert.equal(leased.rows[0].jobs.length,0);
+  assert.equal((await claim("2026-12-13T12:00:00Z")).length,0);
+  assert.equal((await claim("2026-12-14T11:59:00Z")).length,0);
+  let jobs=await claim("2026-12-14T12:00:00Z"); assert.equal(jobs.length,1); assert.equal(jobs[0].items.length,1);
+  const leased=await db.query("select public.nail_claim_push(20,'2026-12-14T12:00:00Z') as jobs"); assert.equal(leased.rows[0].jobs.length,0);
   await db.query("select public.nail_complete_push($1,$2::jsonb,'delivered')",[jobs[0].id,JSON.stringify(jobs[0].items)]);
-  assert.equal((await claim("2026-12-13T12:01:00Z")).length,0);
+  assert.equal((await claim("2026-12-14T12:01:00Z")).length,0);
   await as(owner);
   let data=(await db.query("select public.nail_read_workspace() as workspace")).rows[0].workspace.data;
   let a=data.appointments.find(x=>x.id===messageAppointment);
   data=await apply({type:"appointment.save",appointment:{...a,time:"11:00"}});
   a=data.appointments.find(x=>x.id===messageAppointment);
   await apply({type:"message.sent",appointmentId:a.id,kind:"reminder",context:messageContext(data,a),sent:true});
-  assert.equal((await claim("2026-12-13T12:01:00Z")).length,0);
+  assert.equal((await claim("2026-12-14T12:01:00Z")).length,0);
   await as(owner);
   await apply({type:"message.sent",appointmentId:a.id,kind:"reminder",context:messageContext(data,a),sent:false});
-  jobs=await claim("2026-12-13T12:01:00Z"); assert.equal(jobs.length,1);
+  jobs=await claim("2026-12-14T12:01:00Z"); assert.equal(jobs.length,1);
   await db.query("select public.nail_complete_push($1,'[]'::jsonb,'expired')",[jobs[0].id]);
-  assert.equal((await claim("2026-12-13T12:01:00Z")).length,0);
+  assert.equal((await claim("2026-12-14T12:01:00Z")).length,0);
   await as(owner);
 });
 
@@ -197,4 +198,13 @@ test('an appointment without a known start time never triggers a phone reminder'
   await db.exec('reset role; set role nail_push_worker');
   const jobs=(await db.query("select public.nail_claim_push(20,'2026-12-19T12:00:00Z') as jobs")).rows[0].jobs;
   assert.equal(jobs.length,0);await as(owner);
+});
+
+test('message templates persist per owner with revision control and reject unknown fields in the database',async()=>{
+ const command={type:'messages.templates',templates:{confirmation:'Olá {cliente}, seu atendimento será em {data}.',reminder:'Até amanhã, {cliente}! {pagamento}'}};
+ let data=await apply(command);assert.deepEqual(data.messageTemplates,command.templates);
+ await assert.rejects(apply({...command,templates:{...command.templates,reminder:'{senha}'}}),/INVALID_TEMPLATE/);
+ await as(other);const w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w;assert.deepEqual(w.data.messageTemplates,{});
+ await assert.rejects(apply(command,randomUUID(),w.revision-1),/STALE_REVISION/);await as(owner);
+ data=await apply({type:'business.save',business:{name:'Nome atualizado',professional:'Teste',phone:''}});assert.deepEqual(data.messageTemplates,command.templates);
 });
