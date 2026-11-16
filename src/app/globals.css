@@ -224,7 +224,7 @@ svg { flex-shrink: 0; }
 .week-day.is-today { background: #faf7ef; }
 .week-day.is-today .week-day-heading strong { display: grid; place-items: center; width: 28px; height: 28px; margin: -3px 0; border-radius: 50%; background: var(--accent); color: white; }
 .week-events { padding: 9px 6px; display: grid; align-content: start; gap: 10px; }
-.appointment-card.compact { padding: 12px 7px; display: block; border-radius: 5px; min-height: 140px; }
+.appointment-card.compact { padding: 10px 7px; display: block; border-radius: 5px; min-height: 0; }
 .compact .avatar { display: none; }
 .compact .appointment-name > strong { font-size: 10px; }
 .compact .appointment-info p { font-size: 8px; line-height: 1.6; margin-bottom: 6px; }
@@ -333,7 +333,7 @@ svg { flex-shrink: 0; }
 .category-row strong { font-weight: 500; }
 .category-track { background: #f2ede3; border-radius: 3px; height: 5px; }
 .category-track > span { display: block; height: 5px; border-radius: 3px; background: #c8b39a; }
-.table-overflow { overflow-x: auto; }
+.table-overflow { position: relative; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
 th { background: #faf8f2; font-size: 9px; font-weight: 500; color: #a69981; padding: 12px 22px; }
 td { border-top: 1px solid #f0e9df; padding: 15px 22px; font-size: 10px; color: #a2947e; }
@@ -833,9 +833,9 @@ a.button { text-decoration:none; }
 .free-slot-row>.free-slot,.free-slot-row>.week-free { flex:1; min-width:0; }
 .remove-slot { flex-shrink:0; width:32px; border:1px dashed var(--line); border-radius:8px; color:var(--muted); display:grid; place-items:center; }
 .remove-slot:hover { background:#f7e9e2; color:#a25e47; }
-.calendar-add,.week-blank { width:100%; min-height:78px; border:1px dashed #ded5c8; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:9px; color:#9b8977; margin-top:12px; background:#fbf9f5; font-size:12px; }
-.week-blank { min-height:90px; flex-direction:column; font-size:11px; }
-.week-events { min-height:180px; }
+.calendar-add,.week-blank { width:100%; min-height:34px; padding:6px 10px; border:1px dashed #ded5c8; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:9px; color:#9b8977; margin-top:12px; background:#fbf9f5; font-size:12px; }
+.week-blank { min-height:34px; margin-top:0; gap:5px; border-radius:6px; font-size:11px; }
+.week-events { min-height:0; gap:8px; }
 .appointment-gap { width:100%; display:flex; align-items:center; gap:8px; padding:9px 12px; color:#8b8174; background:#f3f0e9; border:1px dashed #ddd5c9; border-radius:8px; margin:6px 0 10px; font-size:11px; text-align:left; }
 .appointment-gap span { flex:1; } .appointment-gap small { display:block; color:#a29788; }
 .month-weekdays,.month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
@@ -848,7 +848,7 @@ a.button { text-decoration:none; }
 .month-appointment span { font-weight:650; display:block; } .month-appointment.has-conflict { background:#f0d9cc; border-left:3px solid #b76c50; } .month-free { background:#f0f3eb; color:var(--sage); }
 .month-day-count { font-size:10px; color:var(--accent); margin:4px 0; text-align:left; } .month-day-blank { flex:1; min-height:24px; color:#c1b5a5; width:100%; border-radius:5px; display:grid; place-items:center; } .month-day-blank:hover { background:#eae3d8; }
 .month-selected-day { border-top:1px solid var(--line); padding:22px; } .month-selected-day>h3 { text-transform:capitalize; margin-bottom:5px; } .month-selected-day>.form-hint { margin-bottom:22px; }
-.monthly-overview { margin-top:30px; } .monthly-overview .panel-heading { flex-wrap:wrap; } .monthly-overview .panel-heading h2 { margin-top:6px; } .monthly-overview .panel-heading label { width:170px; } .monthly-explanation { padding:0 24px 18px; color:var(--muted); font-size:12px; }
+.monthly-overview { margin:0 0 27px; } .monthly-overview .panel-heading { flex-wrap:wrap; } .monthly-overview .panel-heading h2 { margin-top:6px; } .monthly-overview .panel-heading label { width:170px; } .monthly-explanation { padding:0 24px 18px; color:var(--muted); font-size:12px; }
 .monthly-overview td:first-child { text-transform:capitalize; } .monthly-overview tfoot { background:#f1ece4; } .monthly-bar-cell { width:30%; } .monthly-bar-cell span { display:block; height:7px; border-radius:4px; background:#a5b29a; }
 .template-layout { display:grid; grid-template-columns:1.15fr 1fr; gap:24px; align-items:start; }
 .template-editor,.template-preview { padding:26px; } .template-fields { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; } .template-fields button { padding:6px 10px; border:1px solid #dfd7cb; border-radius:6px; background:#f7f4ee; font-size:12px; color:var(--accent-dark); }
@@ -856,3 +856,15 @@ a.button { text-decoration:none; }
 .template-editor textarea { font-size:14px; line-height:1.7; }
 @media(max-width:1000px) { .agenda-layout.is-month { grid-template-columns:1fr; } .agenda-layout.is-month .agenda-aside { display:none; } }
 @media(max-width:650px) { .month-day { padding:4px; min-height:85px; } .month-day-items { display:none; } .month-day-count { font-size:9px; } .month-day-number { font-size:12px; } .month-day-number svg { display:none; } .month-weekdays { font-size:10px; } .month-selected-day { padding:16px; } .template-layout { grid-template-columns:1fr; } .template-editor,.template-preview { padding:20px; } .template-editor textarea { font-size:16px; } .monthly-bar-heading,.monthly-bar-cell { display:none; } .monthly-overview .panel-heading { padding:20px; } .monthly-explanation { padding:0 20px 15px; } }
+
+/* Compact calendar and consolidated finance. */
+.agenda-count { margin-top:6px; color:var(--muted); font-size:11px; }
+.agenda-layout.is-week { grid-template-columns:1fr; }
+.agenda-layout.is-week .agenda-aside { display:none; }
+.appointment-gap.compact { min-height:28px; margin:0; padding:4px 6px; gap:4px; justify-content:center; background:#eaf4fb; color:#416b87; border:0; border-radius:5px; text-align:center; }
+.appointment-gap.compact span { flex:initial; }
+.appointment-gap.compact svg { flex-shrink:0; }
+.finance-stats .stat > strong { font-size:26px; }
+@media(max-width:1000px) { .finance-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:650px) { .finance-stats .stat > strong { font-size:23px; } .schedule-panel>.panel-heading { gap:10px; } .agenda-count { font-size:10px; } }
+@media(pointer:coarse) { .calendar-add,.week-blank,.appointment-gap.compact { min-height:44px; } }

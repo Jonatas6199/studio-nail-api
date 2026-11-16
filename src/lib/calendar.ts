@@ -25,5 +25,5 @@ export function monthlySummary(store:Store,year="all") {
   const get=(date:string)=>{const month=date.slice(0,7);if(year!=="all"&&!month.startsWith(`${year}-`))return null;if(!rows.has(month))rows.set(month,{month,completed:0,received:0});return rows.get(month)!;};
   for(const a of store.appointments)if(a.status==="completed"){const row=get(a.date);if(row)row.completed++;}
   for(const p of store.payments){if(p.amount<=0)continue;const row=get(p.date);if(row)row.received+=p.amount;}
-  return [...rows.values()].sort((a,b)=>b.month.localeCompare(a.month));
+  return [...rows.values()].sort((a,b)=>a.month.localeCompare(b.month));
 }

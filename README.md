@@ -69,7 +69,7 @@ npm run build
 node scripts/check-public-access.mjs
 ```
 
-Há 30 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as onze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
+Há 31 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as onze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
 
 O fluxo de envio de e-mail de recuperação está implementado, mas o recebimento real da mensagem depende das URLs permitidas e do serviço de e-mail configurado no Supabase. Nenhum e-mail de teste foi enviado automaticamente.
 
@@ -93,6 +93,8 @@ Confirmações e lembretes com prévia editável e abertura manual do WhatsApp, 
 
 O botão Cancelar agendamento pede confirmação e preserva os recebimentos. O lápis em Recebimentos corrige o sinal ou outro pagamento sem duplicar entradas. Histórico sem preço ou horário usa indicações explícitas, com procedimentos editáveis e avisos de sobreposição. Consulte [docs/IMPORTACAO.md](docs/IMPORTACAO.md) para as regras e a operação da importação.
 
-### Melhorias da agenda e painel
+### Agenda e financeiro
 
-A agenda oferece dia, semana e mês, criação em espaços vazios, exclusão de um início livre, ordenação cronológica única, destaques com nomes dos atendimentos conflitantes e pequenos cartões de intervalo. O painel mensal conta atendimentos concluídos pela data do atendimento e recebimentos pela data do pagamento, incluindo sinais, com total histórico e filtro por ano. Os modelos do WhatsApp ficam na tela Mensagens. A migração `202611150007_calendar_messages.sql` salva os modelos por conta e passa a preparar os avisos às 09h de Brasília, um dia antes.
+A agenda oferece dia, semana e mês, criação em espaços vazios, exclusão de um início livre, ordenação cronológica única, destaques com nomes dos atendimentos conflitantes e pequenos cartões de intervalo. No Financeiro, o resumo mensal em ordem crescente conta atendimentos concluídos pela data do atendimento e recebimentos pela data do pagamento, incluindo sinais, com total histórico e filtro por ano. Os modelos do WhatsApp ficam na tela Mensagens. A migração `202611150007_calendar_messages.sql` salva os modelos por conta e passa a preparar os avisos às 09h de Brasília, um dia antes.
+
+A visão semanal usa intervalos azuis compactos com apenas a duração e botões baixos de agendamento. A agenda mantém sua contagem junto ao título. Previsões, recebimentos e histórico mensal ficam no Financeiro, sem duplicar o indicador de recebimentos. Os indicadores seguem o período de datas selecionado; o resumo mensal possui seu próprio filtro de ano e total histórico.
