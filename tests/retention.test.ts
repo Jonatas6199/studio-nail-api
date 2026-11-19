@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemo, type Appointment } from '../src/lib/model';
-import { clientReturns, completedVisits, daysBetween, frequentClients, intervalTone, nearbyVisits, returnContext, returnReceipt } from '../src/lib/retention';
+import { absenceTone, clientReturns, completedVisits, daysBetween, frequentClients, intervalTone, nearbyVisits, returnContext, returnReceipt } from '../src/lib/retention';
 import { deleteLocally } from '../src/lib/deletion';
 import { financeTotals } from '../src/lib/finance';
 import { monthlySummary } from '../src/lib/calendar';
@@ -12,6 +12,7 @@ test('a return due in 30 days removes the 15-day alert; only completed visits st
   const s = createDemo('2026-11-18'), a = s.appointments[0]; s.clients = s.clients.slice(0, 1); s.appointments = [{ ...a, date: '2026-11-03', status: 'completed' }];
   assert.equal(clientReturns(s, '2026-11-17').waiting.length, 0);
   assert.equal(clientReturns(s, '2026-11-18').waiting.length, 1);
+  assert.equal(clientReturns(s, '2026-11-18').followups.length, 1);
   s.appointments.push({ ...a, id: 'future', date: '2026-12-18', status: 'scheduled' });
   assert.equal(clientReturns(s, '2026-11-18').waiting.length, 0);
   s.appointments[1].status = 'cancelled'; assert.equal(clientReturns(s, '2026-11-18').waiting.length, 1);
@@ -22,6 +23,7 @@ test('absence begins after day 26, respects settings, and excludes deleted clien
   const s = createDemo('2026-11-18'), a = s.appointments[0]; s.clients = s.clients.slice(0, 1); s.appointments = [{ ...a, date: '2026-10-23', status: 'completed' }];
   assert.equal(clientReturns(s, '2026-11-18').inactive.length, 0);
   assert.equal(clientReturns(s, '2026-11-19').inactive[0].days, 27);
+  assert.equal(clientReturns(s, '2026-11-19').followups.length, 1);
   s.retention = { inactiveAfterDays: 30 }; assert.equal(clientReturns(s, '2026-11-19').inactive.length, 0);
   s.retention = { inactiveAfterDays: 26 }; s.clients[0].deletedAt = '2026-11-19'; assert.equal(clientReturns(s, '2026-11-19').waiting.length, 0);
 });
@@ -30,6 +32,7 @@ test('timeline colors use real calendar days across DST and leap years with incl
   assert.equal(daysBetween('2024-02-28', '2024-03-01'), 2);
   assert.equal(daysBetween('2026-03-01', '2026-03-22'), 21);
   assert.deepEqual([0, 20, 21, 22, 25, 26, 40].map(intervalTone), ['green', 'green', 'green', 'yellow', 'yellow', 'red', 'red']);
+  assert.deepEqual([0, 20, 21, 22, 25, 26, 40].map(absenceTone), ['blue', 'blue', 'yellow', 'yellow', 'yellow', 'red', 'red']);
 });
 
 test('short-interval advice checks both neighbors for any procedure, but not cancellations or its own record', () => {

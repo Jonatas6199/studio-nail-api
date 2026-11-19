@@ -918,3 +918,23 @@ a.button { text-decoration:none; }
 .template-tabs { flex-wrap:wrap; }
 @media(max-width:1000px) { .care-panels { grid-template-columns:1fr; } }
 @media(max-width:650px) { .care-section { padding:20px; } .care-client .avatar { width:30px; height:30px; flex-shrink:0; } .care-client strong { font-size:13px; } .care-row>.button { width:100%; min-height:44px; } .frequency-list { padding:0 18px 12px; } .frequency-list>button { flex-wrap:wrap; gap:10px; } .frequency-list .subtle-badge { font-size:10px; } .visit-timeline small { font-size:10px; line-height:1.7; } .client-profile-link { min-height:36px; } .refund-fields { padding:12px; } }
+
+/* Client pages and one follow-up list. */
+.clients-list-controls { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+.clients-list-controls label { display:flex; align-items:center; gap:8px; font-size:11px; white-space:nowrap; }
+.clients-list-controls select { width:78px; min-height:36px; padding:7px 10px; }
+.clients-pagination { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 22px; border-top:1px solid var(--line); }
+.clients-pagination p,.clients-pagination span { font-size:12px; color:var(--muted); }
+.clients-pagination>div { display:flex; align-items:center; gap:10px; }
+.clients-pagination button:disabled { opacity:.35; }
+.unified-care-wrapper { grid-template-columns:1fr; }
+.unified-care .care-list { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.unified-care .care-row { border:1px solid var(--line); border-radius:10px; padding:17px; background:#faf8f3; min-width:0; }
+.unified-care .care-row>.button { margin-top:15px; }
+.absence-badge { display:inline-flex; margin-top:8px; border-radius:6px; padding:4px 8px; font-size:12px; font-weight:500; line-height:1.5; }
+.absence-badge.blue { color:#376b8e; background:#e8f2fb; }
+.absence-badge.yellow { color:#896817; background:#fbf0d1; }
+.absence-badge.red { color:#a44739; background:#fbe6e1; }
+.compact-care .care-list { grid-template-columns:1fr; }
+@media(max-width:850px) { .unified-care .care-list { grid-template-columns:1fr; } }
+@media(max-width:650px) { .clients-list-controls { width:100%; justify-content:space-between; gap:10px; } .clients-pagination { flex-direction:column; align-items:stretch; padding:15px; gap:12px; } .clients-pagination>div { justify-content:space-between; } .clients-pagination .icon-button { width:44px; min-height:44px; } .unified-care .care-row { padding:15px; } .absence-badge { font-size:11px; } }

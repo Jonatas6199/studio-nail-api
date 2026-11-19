@@ -1,6 +1,7 @@
 import { todayISO, type Appointment, type Client, type ReturnContext, type Store } from "./model";
 
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+export const absenceTone = (days: number) => days <= 20 ? "blue" : days <= 25 ? "yellow" : "red";
 export const intervalTone = (days: number) => days <= 21 ? "green" : days <= 25 ? "yellow" : "red";
 export const activeClients = (store: Store) => store.clients.filter(c => !c.deletedAt);
 export function futureAppointments(store: Store, clientId: string, today = todayISO(), time = "00:00") {
@@ -20,7 +21,8 @@ export function clientReturns(store: Store, today = todayISO(), time = "00:00") 
     if (days > (store.retention?.inactiveAfterDays ?? 26)) inactive.push(entry);
   }
   const order = (a: ClientReturn, b: ClientReturn) => b.days - a.days || a.client.name.localeCompare(b.client.name, "pt-BR");
-  return { waiting: waiting.sort(order), inactive: inactive.sort(order) };
+  const followups = [...new Map([...waiting, ...inactive].map(entry => [entry.client.id, entry])).values()].sort(order);
+  return { waiting: waiting.sort(order), inactive: inactive.sort(order), followups };
 }
 export function frequentClients(store: Store, since = "", today = todayISO()) {
   return activeClients(store).map(client => {

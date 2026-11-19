@@ -101,7 +101,7 @@ A visão semanal usa intervalos azuis compactos com apenas a duração e botões
 
 ## Acompanhamento de clientes e exclusões
 
-Clientes mostra retornos a combinar a partir de 15 dias do último atendimento concluído, sem próximo agendamento. Um retorno futuro remove o aviso independentemente de sua data. A lista de ausência começa após 26 dias (27º dia), com prazo configurável. As mesmas listas aparecem no sino, e o ranking usa apenas atendimentos concluídos de clientes ativas. Esses novos avisos ficam no sistema; os avisos no celular continuam sendo os lembretes dos atendimentos.
+Clientes mostra retornos a combinar a partir de 15 dias do último atendimento concluído, sem próximo agendamento. Um retorno futuro remove o aviso independentemente de sua data. Os acompanhamentos ficam reunidos em uma lista única, também no sino, e o ranking usa apenas atendimentos concluídos de clientes ativas. Esses novos avisos ficam no sistema; os avisos no celular continuam sendo os lembretes dos atendimentos.
 
 A ficha mostra intervalos reais entre atendimentos concluídos: até 21 dias em verde, 22–25 em amarelo e 26 ou mais em vermelho. Ao criar ou editar um agendamento, os atendimentos vizinhos da mesma cliente geram um aviso não bloqueante quando o intervalo é menor que 20 dias, considerando qualquer procedimento.
 
@@ -112,3 +112,5 @@ O botão Concluir e a opção Concluído abrem o mesmo fluxo: pagamento total, p
 Excluir agendamento faz exclusão lógica: sai da agenda, da ficha, das contagens e dos lembretes. Se houver dinheiro recebido, é necessário confirmar a devolução manual integral, com data entre o último recebimento e hoje e sua forma. A entrada original é preservada, a devolução entra na sua própria data no Financeiro, e o saldo desconta despesas e devoluções. O Excel inclui uma aba Devoluções.
 
 Excluir uma cliente oculta o cadastro e exige revisar seus agendamentos futuros e as respectivas devoluções. Os agendamentos passados e os movimentos financeiros são preservados. A operação inteira é revertida se uma devolução faltar ou a lista de agendamentos tiver mudado. A migração adicional é `202611180008_client_followup.sql`.
+
+A lista principal de clientes usa paginação de 10, 20, 30, 50 ou 100 cadastros, com busca sobre todas as clientes, retorno à primeira página ao buscar ou alterar o tamanho e ajuste da página após exclusões. A lista unificada Retornos a combinar não repete clientes e oferece a mensagem de retorno em cada card. O tempo sem atendimento usa azul até 20 dias, amarelo de 21 a 25 e vermelho a partir de 26. As cores da linha do tempo entre atendimentos continuam com seus limites próprios.

@@ -1,17 +1,29 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Clock3, Download, MoreHorizontal, Plus, Search, Sparkles, Users, Wallet, TrendingUp, CircleDollarSign, Pencil, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, ChevronLeft, Clock3, Download, MoreHorizontal, Plus, Search, Sparkles, Users, Wallet, TrendingUp, CircleDollarSign, Pencil, RotateCcw } from "lucide-react";
 import { dateObject, durationLabel, formatDate, initials, money, paidFor, todayISO, type Appointment, type Client, type Procedure, type Store } from "@/lib/model";
 import { Button, EmptyState, IconButton, SearchField, SectionTitle, Stat } from "./ui";
 import { MonthlyOverview } from "./monthly-overview";
 import { financeTotals } from "@/lib/finance";
 import { activeClients } from "@/lib/retention";
 
+const CLIENT_PAGE_SIZES = [10, 20, 30, 50, 100] as const;
 export function Clients({ store, onNew, onOpen }: { store: Store; onNew: () => void; onOpen: (c: Client) => void }) {
-  const [search, setSearch] = useState("");
-  const clients = activeClients(store).filter(c => `${c.name} ${c.phone}`.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")));
-  return <><SectionTitle eyebrow="CONEXÕES QUE FLORESCEM" title="Suas clientes" description="Cada cliente tem uma história. Tenha os detalhes sempre por perto." action={<Button icon={Plus} onClick={onNew}>Nova cliente</Button>} /><div className="panel"><div className="records-toolbar"><SearchField value={search} onChange={setSearch} placeholder="Buscar por nome ou telefone" /><span className="muted small">{clients.length} {clients.length === 1 ? "cliente" : "clientes"}</span></div>{clients.length ? <div className="clients-grid">{clients.map(c => { const visits = store.appointments.filter(a => a.clientId === c.id && a.status === "completed"); const upcoming = store.appointments.filter(a => a.clientId === c.id && a.status === "scheduled" && a.date >= todayISO()).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))[0]; return <button className="client-card" key={c.id} onClick={() => onOpen(c)}><div className="client-card-top"><span className={`avatar large ${c.color}`}>{initials(c.name)}</span><ChevronRight size={17} /></div><h3>{c.name}</h3><p>{c.phone || "Sem telefone cadastrado"}</p><div className="client-card-bottom"><span>{visits.length} {visits.length === 1 ? "atendimento" : "atendimentos"}</span>{upcoming ? <small>Próximo: {formatDate(upcoming.date, { day: "numeric", month: "short" })}</small> : <small>Sem próximo horário</small>}</div></button>; })}</div> : <EmptyState icon={Users} title="Nenhuma cliente encontrada" text="Tente outra busca ou cadastre sua primeira cliente." action="Nova cliente" onAction={onNew} />}</div></>;
+  const [search, setSearch] = useState(""); const [pageSize, setPageSize] = useState(10); const [page, setPage] = useState(1);
+  const clients = activeClients(store).filter(c => `${c.name} ${c.phone}`.toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR"))).sort((a,b) => a.name.localeCompare(b.name,"pt-BR") || a.id.localeCompare(b.id));
+  const pageCount = Math.max(1, Math.ceil(clients.length / pageSize)), currentPage = Math.min(page, pageCount);
+  const offset = (currentPage - 1) * pageSize, visibleClients = clients.slice(offset, offset + pageSize);
+  useEffect(() => { setPage(current => Math.min(current, pageCount)); }, [pageCount]);
+  return <><SectionTitle eyebrow="CONEXÕES QUE FLORESCEM" title="Suas clientes" description="Cada cliente tem uma história. Tenha os detalhes sempre por perto." action={<Button icon={Plus} onClick={onNew}>Nova cliente</Button>} />
+    <div className="panel"><div className="records-toolbar clients-toolbar"><SearchField value={search} onChange={value => { setSearch(value); setPage(1); }} placeholder="Buscar por nome ou telefone" /><div className="clients-list-controls"><span className="muted small">{clients.length} {clients.length === 1 ? "cliente" : "clientes"}</span><label htmlFor="clients-page-size">Por página<select id="clients-page-size" value={pageSize} onChange={e => { const size=Number(e.target.value); if(CLIENT_PAGE_SIZES.includes(size as typeof CLIENT_PAGE_SIZES[number])) {setPageSize(size);setPage(1);} }}>{CLIENT_PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}</select></label></div></div>
+      {clients.length ? <><div className="clients-grid">{visibleClients.map(c => {
+        const visits = store.appointments.filter(a => a.clientId === c.id && a.status === "completed");
+        const upcoming = store.appointments.filter(a => a.clientId === c.id && a.status === "scheduled" && a.date >= todayISO()).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))[0];
+        return <button className="client-card" key={c.id} onClick={() => onOpen(c)}><div className="client-card-top"><span className={`avatar large ${c.color}`}>{initials(c.name)}</span><ChevronRight size={17} /></div><h3>{c.name}</h3><p>{c.phone || "Sem telefone cadastrado"}</p><div className="client-card-bottom"><span>{visits.length} {visits.length === 1 ? "atendimento" : "atendimentos"}</span>{upcoming ? <small>Próximo: {formatDate(upcoming.date, { day: "numeric", month: "short" })}</small> : <small>Sem próximo horário</small>}</div></button>;
+      })}</div><nav className="clients-pagination" aria-label="Paginação de clientes"><p role="status">Mostrando {offset + 1}–{Math.min(offset + pageSize, clients.length)} de {clients.length} clientes</p><div><IconButton icon={ChevronLeft} label="Página anterior de clientes" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}/><span>Página {currentPage} de {pageCount}</span><IconButton icon={ChevronRight} label="Próxima página de clientes" onClick={() => setPage(currentPage + 1)} disabled={currentPage === pageCount}/></div></nav></> : <EmptyState icon={Users} title="Nenhuma cliente encontrada" text="Tente outra busca ou cadastre sua primeira cliente." action="Nova cliente" onAction={onNew} />}
+    </div>
+  </>;
 }
 
 export function Procedures({ store, onNew, onEdit, onToggle }: { store: Store; onNew: () => void; onEdit: (p: Procedure) => void; onToggle: (p: Procedure) => void }) {

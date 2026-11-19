@@ -75,7 +75,7 @@ export function Studio({ initialWorkspace, demo = false }: { initialWorkspace?: 
   const reminders = now ? pendingReminders(store, now) : [];
   const current = now ? saoPauloNow(now) : {date:today,time:"00:00"};
   const returns = clientReturns(store,current.date,current.time);
-  const alertCount = reminders.length + new Set([...returns.waiting,...returns.inactive].map(row=>row.client.id)).size;
+  const alertCount = reminders.length + returns.followups.length;
   const pending = store.appointments.filter(a => a.googleDeletionPending);
   const selectedPayment = modal?.type === "editPayment" ? store.payments.find(p => p.id === modal.id) : undefined;
   const selectedAppointment = selectedPayment ? store.appointments.find(a => a.id === selectedPayment.appointmentId) : modal && "id" in modal ? store.appointments.find(a => a.id === modal.id) : undefined;

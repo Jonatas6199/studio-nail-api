@@ -2,22 +2,20 @@
 import { useState } from "react";
 import { Check, Copy, MessageCircle, RotateCcw, ChevronRight, Users } from "lucide-react";
 import { addDays, formatDate, initials, type Client, type ReturnContext, type Store } from "@/lib/model";
-import { clientReturns, frequentClients, returnContext, returnReceipt, type ClientReturn } from "@/lib/retention";
+import { absenceTone, clientReturns, frequentClients, returnContext, returnReceipt, type ClientReturn } from "@/lib/retention";
 import { DEFAULT_TEMPLATES, renderReturnMessage } from "@/lib/message-templates";
 import { whatsappLink, whatsappNumber } from "@/lib/whatsapp";
 import { Button, EmptyState } from "./ui";
 
 export function ClientCare({ store, today, time, onClient, onMessage, compact = false }: { store: Store; today: string; time: string; onClient: (c: Client) => void; onMessage: (entry: ClientReturn) => void; compact?: boolean }) {
-  const { waiting, inactive } = clientReturns(store, today, time);
-  function rows(entries: ClientReturn[], outreach: boolean) {
-    return entries.length ? <div className="care-list">{entries.map(entry => <div className="care-row" key={entry.client.id}>
-      <button className="care-client" onClick={() => onClient(entry.client)}><span className={`avatar ${entry.client.color}`}>{initials(entry.client.name)}</span><span><strong>{entry.client.name}</strong><small>{entry.days} dias sem atendimento · {formatDate(entry.last.date, { day: "2-digit", month: "2-digit", year: "numeric" })}</small><small>{entry.last.procedures.map(p => p.name).join(" + ")}</small></span><ChevronRight size={15} /></button>
-      {outreach && <Button variant="secondary" icon={MessageCircle} onClick={() => onMessage(entry)}>{returnReceipt(store, entry) ? "Ver mensagem de retorno" : "Preparar retorno"}</Button>}
-    </div>)}</div> : <p className="care-empty">{outreach ? "Nenhuma cliente sem retorno nesse prazo." : "Nenhuma cliente com retorno pendente nesse prazo."}</p>;
-  }
-  return <div className={compact ? "care-panels compact-care" : "care-panels"}>
-    <section className={compact ? "care-section" : "panel care-section"} aria-label="Clientes sem retorno marcado"><div className="care-heading"><h2>Retornos a combinar</h2><span className="subtle-badge">{waiting.length}</span></div><p>Há 15 dias ou mais desde o último atendimento concluído, sem próximo horário marcado.</p>{rows(waiting, false)}</section>
-    <section className={compact ? "care-section" : "panel care-section"} aria-label="Clientes há muito tempo sem vir"><div className="care-heading"><h2>Um convite para voltar</h2><span className="subtle-badge">{inactive.length}</span></div><p>Mais de {store.retention?.inactiveAfterDays ?? 26} dias sem atendimento e sem retorno marcado.</p>{rows(inactive, true)}</section>
+  const { followups } = clientReturns(store, today, time);
+  return <div className={compact ? "care-panels compact-care unified-care-wrapper" : "care-panels unified-care-wrapper"}>
+    <section className={compact ? "care-section unified-care" : "panel care-section unified-care"} aria-label="Clientes sem retorno marcado"><div className="care-heading"><h2>Retornos a combinar</h2><span className="subtle-badge">{followups.length}</span></div><p>Clientes sem próximo horário marcado. Prepare uma mensagem para combinar o retorno.</p>
+      {followups.length ? <div className="care-list">{followups.map(entry => <article className="care-row" key={entry.client.id}>
+        <button className="care-client" onClick={() => onClient(entry.client)}><span className={`avatar ${entry.client.color}`}>{initials(entry.client.name)}</span><span><strong>{entry.client.name}</strong><span className={`absence-badge ${absenceTone(entry.days)}`}>{entry.days} {entry.days === 1 ? "dia" : "dias"} sem atendimento</span><small>{entry.days > (store.retention?.inactiveAfterDays ?? 26) && "Ausência prolongada · "}Último: {formatDate(entry.last.date, { day: "2-digit", month: "2-digit", year: "numeric" })}</small><small>{entry.last.procedures.map(p => p.name).join(" + ")}</small></span><ChevronRight size={15} /></button>
+        <Button variant="secondary" icon={MessageCircle} onClick={() => onMessage(entry)}>{returnReceipt(store, entry) ? "Ver mensagem de retorno" : "Preparar retorno"}</Button>
+      </article>)}</div> : <p className="care-empty">Nenhuma cliente com retorno pendente nesse prazo.</p>}
+    </section>
   </div>;
 }
 
@@ -48,5 +46,5 @@ export function ReturnMessage({ store, entry, onSent }: { store: Store; entry: C
 
 export function RetentionSettings({ days, onSave }: { days: number; onSave: (days: number) => Promise<boolean> }) {
   const [value, setValue] = useState(days), [busy, setBusy] = useState(false), [saved, setSaved] = useState(false);
-  return <form className="panel settings-card editor-form" onSubmit={async e => { e.preventDefault(); setBusy(true); setSaved(false); try { if (await onSave(value)) setSaved(true); } finally { setBusy(false); } }}><h2>Retorno das clientes</h2><p>O alerta de retorno a combinar aparece após 15 dias do atendimento concluído e desaparece quando houver um próximo horário marcado.</p><label>Avisar quando passar de quantos dias sem atendimento?<input type="number" min={1} max={365} required value={value} onChange={e => { setValue(Number(e.target.value)); setSaved(false); }} /></label><p className="form-hint">Com {value} dias, a lista “Um convite para voltar” começa no {value + 1}º dia. Os avisos de retorno ficam na aba Clientes e no sino do sistema.</p><Button type="submit" icon={Check} disabled={busy}>{saved ? "Preferência salva" : "Salvar prazo"}</Button></form>;
+  return <form className="panel settings-card editor-form" onSubmit={async e => { e.preventDefault(); setBusy(true); setSaved(false); try { if (await onSave(value)) setSaved(true); } finally { setBusy(false); } }}><h2>Retorno das clientes</h2><p>O alerta de retorno a combinar aparece após 15 dias do atendimento concluído e desaparece quando houver um próximo horário marcado.</p><label>Avisar quando passar de quantos dias sem atendimento?<input type="number" min={1} max={365} required value={value} onChange={e => { setValue(Number(e.target.value)); setSaved(false); }} /></label><p className="form-hint">Com {value} dias, o rótulo “Ausência prolongada” aparece no {value + 1}º dia. Os avisos de retorno ficam na aba Clientes e no sino do sistema.</p><Button type="submit" icon={Check} disabled={busy}>{saved ? "Preferência salva" : "Salvar prazo"}</Button></form>;
 }
