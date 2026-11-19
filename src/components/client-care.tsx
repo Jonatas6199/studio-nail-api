@@ -1,20 +1,27 @@
 "use client";
-import { useState } from "react";
-import { Check, Copy, MessageCircle, RotateCcw, ChevronRight, Users } from "lucide-react";
-import { addDays, formatDate, initials, type Client, type ReturnContext, type Store } from "@/lib/model";
-import { absenceTone, clientReturns, frequentClients, returnContext, returnReceipt, type ClientReturn } from "@/lib/retention";
-import { DEFAULT_TEMPLATES, renderReturnMessage } from "@/lib/message-templates";
+import { useState, type ReactNode } from "react";
+import { Check, Copy, MessageCircle, RotateCcw, ChevronRight, Users, CalendarClock } from "lucide-react";
+import { addDays, formatDate, initials, type Client, type IntervalContext, type ReturnContext, type Store } from "@/lib/model";
+import { absenceTone, clientLongIntervals, clientReturns, frequentClients, intervalContext, intervalReceipt, returnContext, returnReceipt, type ClientReturn, type LongInterval } from "@/lib/retention";
+import { DEFAULT_TEMPLATES, renderIntervalMessage, renderReturnMessage } from "@/lib/message-templates";
 import { whatsappLink, whatsappNumber } from "@/lib/whatsapp";
 import { Button, EmptyState } from "./ui";
 
-export function ClientCare({ store, today, time, onClient, onMessage, compact = false }: { store: Store; today: string; time: string; onClient: (c: Client) => void; onMessage: (entry: ClientReturn) => void; compact?: boolean }) {
+export function ClientCare({ store, today, time, onClient, onMessage, onInterval, compact = false }: { store: Store; today: string; time: string; onClient: (c: Client) => void; onMessage: (entry: ClientReturn) => void; onInterval: (entry: LongInterval) => void; compact?: boolean }) {
   const { followups } = clientReturns(store, today, time);
+  const longIntervals = clientLongIntervals(store, today, time);
   return <div className={compact ? "care-panels compact-care unified-care-wrapper" : "care-panels unified-care-wrapper"}>
     <section className={compact ? "care-section unified-care" : "panel care-section unified-care"} aria-label="Clientes sem retorno marcado"><div className="care-heading"><h2>Retornos a combinar</h2><span className="subtle-badge">{followups.length}</span></div><p>Clientes sem próximo horário marcado. Prepare uma mensagem para combinar o retorno.</p>
       {followups.length ? <div className="care-list">{followups.map(entry => <article className="care-row" key={entry.client.id}>
         <button className="care-client" onClick={() => onClient(entry.client)}><span className={`avatar ${entry.client.color}`}>{initials(entry.client.name)}</span><span><strong>{entry.client.name}</strong><span className={`absence-badge ${absenceTone(entry.days)}`}>{entry.days} {entry.days === 1 ? "dia" : "dias"} sem atendimento</span><small>{entry.days > (store.retention?.inactiveAfterDays ?? 26) && "Ausência prolongada · "}Último: {formatDate(entry.last.date, { day: "2-digit", month: "2-digit", year: "numeric" })}</small><small>{entry.last.procedures.map(p => p.name).join(" + ")}</small></span><ChevronRight size={15} /></button>
         <Button variant="secondary" icon={MessageCircle} onClick={() => onMessage(entry)}>{returnReceipt(store, entry) ? "Ver mensagem de retorno" : "Preparar retorno"}</Button>
       </article>)}</div> : <p className="care-empty">Nenhuma cliente com retorno pendente nesse prazo.</p>}
+    </section>
+    <section className={compact ? "care-section unified-care long-interval-care" : "panel care-section unified-care long-interval-care"} aria-label="Clientes com intervalo longo entre atendimentos"><div className="care-heading"><h2><CalendarClock size={19}/>Retornos com intervalo longo</h2><span className="subtle-badge">{longIntervals.length}</span></div><p>Já têm horário marcado, mas o próximo atendimento está a mais de 21 dias do último realizado.</p>
+      {longIntervals.length ? <div className="care-list">{longIntervals.map(entry => <article className="care-row" key={entry.client.id}>
+        <button className="care-client" onClick={() => onClient(entry.client)}><span className={`avatar ${entry.client.color}`}>{initials(entry.client.name)}</span><span><strong>{entry.client.name}</strong><span className="absence-badge interval-gap-badge">{entry.interval} dias entre atendimentos</span><small>Último realizado: {formatDate(entry.last.date, {day:"2-digit",month:"2-digit",year:"numeric"})}</small><small>Próximo marcado: {formatDate(entry.next.date, {day:"2-digit",month:"2-digit",year:"numeric"})} · {entry.next.timeUnknown ? "horário a definir" : entry.next.time}</small><small>{entry.next.procedures.map(p => p.name).join(" + ")}</small></span><ChevronRight size={15}/></button>
+        <Button variant="secondary" icon={MessageCircle} onClick={() => onInterval(entry)}>{intervalReceipt(store, entry) ? "Ver convite de atendimento" : "Sugerir atendimento no intervalo"}</Button>
+      </article>)}</div> : <p className="care-empty">Nenhum retorno marcado com intervalo acima de 21 dias.</p>}
     </section>
   </div>;
 }
@@ -30,16 +37,25 @@ export function FrequentClients({ store, today, onClient }: { store: Store; toda
 
 export function ReturnMessage({ store, entry, onSent }: { store: Store; entry: ClientReturn; onSent: (context: ReturnContext, sent: boolean) => Promise<boolean> }) {
   const context = returnContext(store, entry), standard = () => renderReturnMessage(context, entry.days, store.messageTemplates?.return ?? DEFAULT_TEMPLATES.return);
+  return <FollowupMessage entry={entry} context={context} standard={standard} receipt={returnReceipt(store, entry)} onSent={sent => onSent(context, sent)} markLabel="Já enviei o convite de retorno" info={<>Último atendimento: {formatDate(entry.last.date)} · {entry.days} dias · {context.procedures.join(" + ")}</>}/>;
+}
+
+export function IntervalMessage({ store, entry, onSent }: { store: Store; entry: LongInterval; onSent: (context: IntervalContext, sent: boolean) => Promise<boolean> }) {
+  const context = intervalContext(store, entry), standard = () => renderIntervalMessage(context, entry.days, store.messageTemplates?.longInterval ?? DEFAULT_TEMPLATES.longInterval);
+  return <FollowupMessage entry={entry} context={context} standard={standard} receipt={intervalReceipt(store, entry)} onSent={sent => onSent(context, sent)} markLabel="Já enviei o convite de atendimento" info={<>Último realizado: {formatDate(entry.last.date)}<br/>Próximo marcado: {formatDate(entry.next.date)} · {entry.next.timeUnknown ? "horário a definir" : entry.next.time}<br/><strong>Intervalo de {entry.interval} dias entre os atendimentos.</strong></>}/>;
+}
+
+function FollowupMessage({ entry, context, standard, receipt, onSent, markLabel, info }: { entry: ClientReturn; context: ReturnContext; standard: () => string; receipt?: {sentAt: string}; onSent: (sent: boolean) => Promise<boolean>; markLabel: string; info: ReactNode }) {
   const [message, setMessage] = useState(standard); const [copied, setCopied] = useState(false); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
-  const receipt = returnReceipt(store, entry), number = whatsappNumber(context.phone), link = number && message.trim() ? whatsappLink(context.phone, message) : null;
-  async function mark(sent: boolean) { setBusy(true); setError(""); try { if (!await onSent(context, sent)) setError("Não foi possível atualizar a marcação de envio."); } finally { setBusy(false); } }
+  const number = whatsappNumber(context.phone), link = number && message.trim() ? whatsappLink(context.phone, message) : null;
+  async function mark(sent: boolean) { setBusy(true); setError(""); try { if (!await onSent(sent)) setError("Não foi possível atualizar a marcação de envio."); } finally { setBusy(false); } }
   return <div className="editor-form whatsapp-editor"><div className="message-recipient"><span className={`avatar ${entry.client.color}`}>{initials(entry.client.name)}</span><div><strong>{entry.client.name}</strong><small>{entry.client.phone || "Sem telefone cadastrado"}</small></div></div>
-    <p className="info-box">Último atendimento: {formatDate(entry.last.date)} · {entry.days} dias · {context.procedures.join(" + ")}</p>
+    <p className="info-box">{info}</p>
     {!number && <p className="warning-box">Preencha um telefone válido com DDD na ficha da cliente para abrir o WhatsApp.</p>}
     <label htmlFor="return-message">Mensagem para a cliente</label><textarea id="return-message" rows={11} maxLength={4000} value={message} onChange={e => { setMessage(e.target.value); setCopied(false); }} />
     <div className="message-actions">{link ? <a className="button button-primary" href={link} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />Abrir WhatsApp</a> : <Button disabled icon={MessageCircle}>Abrir WhatsApp</Button>}<Button variant="secondary" icon={copied ? Check : Copy} onClick={async () => { try { await navigator.clipboard.writeText(message); setCopied(true); setError(""); } catch { setError("Selecione e copie o texto pelo menu do celular."); } }}>{copied ? "Mensagem copiada" : "Copiar mensagem"}</Button></div>
     <p className="form-hint">Você revisa e envia dentro do WhatsApp. No iPhone, copie e cole no Business se o link abrir o pessoal.</p>
-    {receipt ? <div className="message-sent"><span><Check size={16} />Você marcou como enviada em {new Date(receipt.sentAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.</span><Button variant="ghost" disabled={busy} onClick={() => void mark(false)}>Desfazer marcação</Button></div> : <Button variant="secondary" icon={Check} disabled={busy} onClick={() => void mark(true)}>Já enviei o convite de retorno</Button>}
+    {receipt ? <div className="message-sent"><span><Check size={16} />Você marcou como enviada em {new Date(receipt.sentAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.</span><Button variant="ghost" disabled={busy} onClick={() => void mark(false)}>Desfazer marcação</Button></div> : <Button variant="secondary" icon={Check} disabled={busy} onClick={() => void mark(true)}>{markLabel}</Button>}
     <Button variant="ghost" icon={RotateCcw} onClick={() => { setMessage(standard()); setCopied(false); }}>Restaurar mensagem padrão</Button>{error && <p role="alert" className="form-error">{error}</p>}
   </div>;
 }

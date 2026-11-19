@@ -935,6 +935,15 @@ a.button { text-decoration:none; }
 .absence-badge.blue { color:#376b8e; background:#e8f2fb; }
 .absence-badge.yellow { color:#896817; background:#fbf0d1; }
 .absence-badge.red { color:#a44739; background:#fbe6e1; }
+.client-history>button.future-visit { background:#fcf5df; border:1px solid #eadbaa; border-radius:9px; padding:15px 12px; margin-bottom:12px; }
+.client-history>button.future-visit:hover { background:#f8edc9; }
+.future-timeline .visit-interval { margin:12px 0 8px; text-align:center; }
+.future-timeline .visit-interval span { max-width:85%; line-height:1.5; }
+.long-interval-care { border-top:3px solid #a8c4d4; background:#f8fbfd; }
+.long-interval-care .care-heading h2 { display:flex; align-items:center; gap:9px; color:#486f85; }
+.long-interval-care.unified-care .care-row { background:#fff; border-color:#dce7ed; }
+.interval-gap-badge { color:#486f85; background:#e8f1f6; }
+.compact-care .long-interval-care { border-top:3px solid #a8c4d4; padding:22px 12px; margin-top:12px; border-radius:8px; }
 .compact-care .care-list { grid-template-columns:1fr; }
 @media(max-width:850px) { .unified-care .care-list { grid-template-columns:1fr; } }
 @media(max-width:650px) { .clients-list-controls { width:100%; justify-content:space-between; gap:10px; } .clients-pagination { flex-direction:column; align-items:stretch; padding:15px; gap:12px; } .clients-pagination>div { justify-content:space-between; } .clients-pagination .icon-button { width:44px; min-height:44px; } .unified-care .care-row { padding:15px; } .absence-badge { font-size:11px; } }

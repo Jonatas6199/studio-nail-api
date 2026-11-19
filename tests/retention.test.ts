@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemo, type Appointment } from '../src/lib/model';
-import { absenceTone, clientReturns, completedVisits, daysBetween, frequentClients, intervalTone, nearbyVisits, returnContext, returnReceipt } from '../src/lib/retention';
+import { absenceTone, clientLongIntervals, clientTimeline, clientReturns, completedVisits, intervalContext, intervalReceipt, daysBetween, frequentClients, intervalTone, nearbyVisits, returnContext, returnReceipt } from '../src/lib/retention';
 import { deleteLocally } from '../src/lib/deletion';
 import { financeTotals } from '../src/lib/finance';
 import { monthlySummary } from '../src/lib/calendar';
-import { DEFAULT_TEMPLATES, RETURN_FIELDS, renderReturnMessage, validTemplate } from '../src/lib/message-templates';
+import { DEFAULT_TEMPLATES, INTERVAL_FIELDS, RETURN_FIELDS, renderIntervalMessage, renderReturnMessage, validTemplate } from '../src/lib/message-templates';
 import { commandSchema } from '../src/lib/commands';
 
 test('a return due in 30 days removes the 15-day alert; only completed visits start the clock', () => {
@@ -70,4 +70,45 @@ test('deletion preserves the original receipt and accounts for the refund in its
   assert.equal(next.appointments.length, 0); assert.equal(next.payments[0].amount, 7000); assert.equal(next.payments[0].deletedAppointment, true);
   assert.deepEqual(monthlySummary(next), [{ month: '2026-10', completed: 0, received: 7000, refunded: 0 }, { month: '2026-11', completed: 0, received: 0, refunded: 7000 }]);
   assert.equal(financeTotals(next, '2026-11-01', '2026-11-30').refunded, 7000);
+});
+
+
+test('long-interval alerts compare only the latest completed visit and nearest future booking, starting at 22 days', () => {
+  const s = createDemo('2026-11-19'), a = s.appointments[0]; s.clients = s.clients.slice(0, 1);
+  s.appointments = [{...a,id:'last',date:'2026-11-01',status:'completed'}, {...a,id:'next',date:'2026-11-22',status:'scheduled'}, {...a,id:'later',date:'2026-12-30',status:'scheduled'}];
+  assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
+  s.appointments[1].date='2026-11-23';
+  const entry=clientLongIntervals(s,'2026-11-19')[0]; assert.equal(entry.interval,22); assert.equal(entry.next.id,'next'); assert.equal(entry.days,18);
+  assert.equal(clientReturns(s,'2026-11-19').followups.length,0);
+  s.appointments.push({...s.appointments[1],id:'another-next'}); assert.equal(clientLongIntervals(s,'2026-11-19')[0].next.id,'another-next');
+  s.appointments.push({...a,id:'recent',date:'2026-11-10',status:'completed',procedures:[s.procedures[1]]});
+  assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
+  s.appointments.at(-1)!.status='absent'; assert.equal(clientLongIntervals(s,'2026-11-19').length,1);
+  s.clients[0].deletedAt='now'; assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
+  delete s.clients[0].deletedAt; s.appointments=s.appointments.filter(a=>a.status!=='completed'); assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
+});
+
+test('client profile puts future bookings in chronological order and measures their intervals without duplicating history', () => {
+  const s=createDemo('2026-11-19'), a=s.appointments[0];
+  s.appointments=[{...a,id:'later',date:'2026-12-20',status:'scheduled'},{...a,id:'last',date:'2026-11-01',status:'completed'},{...a,id:'next',date:'2026-11-23',status:'scheduled'},{...a,id:'cancelled',date:'2026-12-01',status:'cancelled'},{...a,id:'older',date:'2026-10-01',status:'completed'}];
+  let timeline=clientTimeline(s,a.clientId,'2026-11-19','12:00');
+  assert.deepEqual(timeline.upcoming.map(r=>[r.appointment.id,r.previous?.id,r.days]),[['next','last',22],['later','next',27]]);
+  assert.deepEqual(timeline.completed.map(a=>a.id),['last','older']); assert.deepEqual(timeline.others.map(a=>a.id),['cancelled']);
+  s.appointments=s.appointments.filter(a=>a.status!=='completed'); timeline=clientTimeline(s,a.clientId,'2026-11-19'); assert.equal(timeline.upcoming[0].days,null);
+  s.appointments.push({...a,id:'same-day',date:'2026-11-23',status:'scheduled',time:'23:00',duration:30});
+  assert.deepEqual(clientTimeline(s,a.clientId,'2026-11-19').upcoming.map(r=>r.days),[null,0,27]);
+});
+
+test('interval invitations use their own template and receipt, invalidating changed bookings but keeping marks as days pass', () => {
+  const s=createDemo('2026-11-19'), a=s.appointments[0]; s.clients=s.clients.slice(0,1);
+  s.appointments=[{...a,id:'last',date:'2026-11-01',status:'completed'},{...a,id:'next',date:'2026-12-01',status:'scheduled'}];
+  const entry=clientLongIntervals(s,'2026-11-19')[0], context=intervalContext(s,entry);
+  const text=renderIntervalMessage(context,entry.days,DEFAULT_TEMPLATES.longInterval);
+  assert.match(text,/30 dias/); assert.match(text,/01\/12\/2026/); assert.match(text,/mais um atendimento entre essas datas/); assert.doesNotMatch(text,/antecipar/);
+  assert.ok(validTemplate(DEFAULT_TEMPLATES.longInterval,INTERVAL_FIELDS)); assert.equal(validTemplate('{saldo}',INTERVAL_FIELDS),false);
+  s.intervalMessages=[{clientId:entry.client.id,appointmentId:entry.next.id,context,sentAt:'2026-11-19T12:00:00Z'}];
+  assert.ok(intervalReceipt(s,clientLongIntervals(s,'2026-11-20')[0])); assert.equal(returnReceipt(s,entry),undefined);
+  s.appointments[1].time='21:00'; assert.equal(intervalReceipt(s,clientLongIntervals(s,'2026-11-20')[0]),undefined);
+  assert.match(renderIntervalMessage({...context,nextTimeUnknown:true},entry.days,'{horario_proximo_atendimento}'),/a definir/);
+  assert.equal(commandSchema.safeParse({type:'messages.templates',templates:{...DEFAULT_TEMPLATES,longInterval:'{senha}'}}).success,false);
 });

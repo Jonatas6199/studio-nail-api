@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { addDays } from "../src/lib/model.ts";
+import { clientLongIntervals, intervalContext, intervalReceipt } from "../src/lib/retention.ts";
 import { messageContext, messageReceipt } from "../src/lib/whatsapp.ts";
 
 const owner = randomUUID(), other = randomUUID(), disabled = randomUUID();
@@ -289,4 +291,34 @@ test('the phone reminder worker skips deleted appointments while keeping active 
  await db.exec("reset role; update public.nail_push_subscriptions set retry_after=now()-interval '1 minute'; set role nail_push_worker");
  const jobs=(await db.query("select public.nail_claim_push(20,'2099-12-14T12:00:00Z') as jobs")).rows[0].jobs;
  assert.ok(jobs.some(job=>job.items.some(item=>item.appointmentId===active.id)));assert.equal(jobs.some(job=>job.items.some(item=>item.appointmentId===removed.id)),false);await as(owner);
+});
+
+
+test('interval invitations validate the nearest booking, isolate receipts and invalidate rescheduling',async()=>{
+ const today=(await db.query("select to_char((now() at time zone 'America/Sao_Paulo')::date,'YYYY-MM-DD') as day")).rows[0].day;
+ const c=randomUUID(); await apply({type:'client.save',client:{id:c,name:'Cliente de intervalo',phone:'11999991234',notes:'',color:'sand'}});
+ const last={...base(),id:randomUUID(),clientId:c,date:addDays(today,-10),overlapConfirmed:true};
+ const next={...base(),id:randomUUID(),clientId:c,date:addDays(today,12),overlapConfirmed:true};
+ const later={...next,id:randomUUID(),date:addDays(today,60)};
+ await apply({type:'appointment.save',appointment:last}); await apply({type:'appointment.complete',id:last.id}); await apply({type:'appointment.save',appointment:next});
+ let w=await apply({type:'appointment.save',appointment:later}),entry=clientLongIntervals(w,today).find(e=>e.client.id===c),context=intervalContext(w,entry);
+ assert.equal(context.intervalDays,22);
+ const command={type:'interval.sent',clientId:c,appointmentId:next.id,context,sent:true};
+ await assert.rejects(apply({...command,appointmentId:later.id}),/MESSAGE_CHANGED/);
+ await assert.rejects(apply({...command,context:{...context,nextTime:'22:00'}}),/MESSAGE_CHANGED/);
+ const key=randomUUID(),expected=revision; w=await apply(command,key); w=await apply(command,key,expected);
+ assert.equal(w.intervalMessages.filter(m=>m.clientId===c).length,1); assert.ok(intervalReceipt(w,entry)); assert.equal(w.messages.some(m=>m.kind==='interval'),false);
+ w=await apply({type:'messages.templates',templates:{confirmation:'Oi {cliente}',reminder:'Até {data}',longInterval:'{cliente}: {intervalo_dias} dias entre {data_ultimo_atendimento} e {data_proximo_atendimento} às {horario_proximo_atendimento}. Vamos fazer mais um atendimento?'}});
+ const saved=w.messageTemplates.longInterval;
+ w=await apply({type:'messages.templates',templates:{confirmation:'Olá {cliente}',reminder:'Até {data}'}}); assert.equal(w.messageTemplates.longInterval,saved);
+ await assert.rejects(apply({type:'messages.templates',templates:{confirmation:'Oi {cliente}',reminder:'Até {data}',longInterval:'{saldo}'}}),/INVALID_TEMPLATE/);
+ await as(other); let foreign=(await db.query('select public.nail_read_workspace() as w')).rows[0].w; assert.equal(foreign.data.intervalMessages.length,0);
+ await assert.rejects(apply(command,randomUUID(),foreign.revision),/DELETED_CLIENT/); await as(owner);
+ w=await apply({type:'appointment.save',appointment:{...next,time:'08:00'}}); entry=clientLongIntervals(w,today).find(e=>e.client.id===c); assert.equal(intervalReceipt(w,entry),undefined);
+ await assert.rejects(apply(command),/MESSAGE_CHANGED/);
+ w=await apply({...command,context:intervalContext(w,entry)}); assert.ok(intervalReceipt(w,entry));
+ w=await apply({...command,sent:false}); assert.equal(w.intervalMessages.filter(m=>m.clientId===c).length,0);
+ w=await apply({type:'appointment.save',appointment:{...next,date:addDays(today,11)}});
+ await assert.rejects(apply({...command,context:{...context,nextDate:addDays(today,11),intervalDays:21}}),/MESSAGE_CHANGED/);
+ assert.equal(clientLongIntervals(w,today).some(e=>e.client.id===c),false);
 });

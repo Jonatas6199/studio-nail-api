@@ -13,5 +13,6 @@ export function deleteLocally(store: Store, appointments: Appointment[], inputs:
     clients: clientId ? store.clients.map(c => c.id === clientId ? { ...c, deletedAt: new Date().toISOString() } : c) : store.clients,
     payments: store.payments.map(p => { const a = appointments.find(a => a.id === p.appointmentId); return a ? { ...p, deletedAppointment: true, clientName: store.clients.find(c => c.id === a.clientId)?.name, appointmentDate: a.date } : p; }),
     messages: store.messages?.filter(m => !ids.has(m.appointmentId)), returnMessages: store.returnMessages?.filter(m => !ids.has(m.appointmentId) && m.clientId !== clientId),
+    intervalMessages: store.intervalMessages?.filter(m => !ids.has(m.appointmentId) && !ids.has(m.context.lastAppointmentId) && m.clientId !== clientId),
   };
 }

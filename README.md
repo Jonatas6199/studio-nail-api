@@ -114,3 +114,12 @@ Excluir agendamento faz exclusão lógica: sai da agenda, da ficha, das contagen
 Excluir uma cliente oculta o cadastro e exige revisar seus agendamentos futuros e as respectivas devoluções. Os agendamentos passados e os movimentos financeiros são preservados. A operação inteira é revertida se uma devolução faltar ou a lista de agendamentos tiver mudado. A migração adicional é `202611180008_client_followup.sql`.
 
 A lista principal de clientes usa paginação de 10, 20, 30, 50 ou 100 cadastros, com busca sobre todas as clientes, retorno à primeira página ao buscar ou alterar o tamanho e ajuste da página após exclusões. A lista unificada Retornos a combinar não repete clientes e oferece a mensagem de retorno em cada card. O tempo sem atendimento usa azul até 20 dias, amarelo de 21 a 25 e vermelho a partir de 26. As cores da linha do tempo entre atendimentos continuam com seus limites próprios.
+
+
+## Retornos com intervalo longo
+
+Além dos retornos a combinar (sem próximo horário), Clientes e o sino exibem uma segunda lista visualmente distinta para clientes cujo próximo atendimento está a mais de 21 dias do último concluído. Compara-se apenas o último concluído ao primeiro agendamento futuro; intervalos entre agendamentos futuros aparecem na ficha, sem gerar essa lista.
+
+Mensagens possui quatro modelos: confirmação, lembrete, sem retorno marcado e intervalo longo. O novo convite sugere um atendimento adicional entre as datas, com prévia editável, link manual do WhatsApp, cópia e marcação de envio independente. O comprovante manual perde validade se a cliente, o último realizado ou o próximo horário mudar. A migração `202611190009_long_intervals.sql` adiciona esse tipo de mensagem sem alterar recebimentos ou agendamentos.
+
+A ficha mostra os horários futuros em ordem decrescente, com cards amarelos, antes do histórico concluído, mantendo uma linha do tempo contínua. Os intervalos ficam entre os cartões correspondentes, incluindo a ligação entre o próximo agendamento e o último atendimento realizado. Registros cancelados, faltas e agendamentos passados pendentes ficam em Outros registros.
