@@ -1,13 +1,14 @@
 "use client";
 import {useEffect,useState} from "react";
 import {CalendarDays,Check,RefreshCcw,Link2,Unplug} from "lucide-react";
+import {callbackErrorMessage} from "@/lib/google-callback-error";
 import {Button} from "./ui";
 
 type Status={available:boolean;connected:boolean;calendars:string[];choices:{id:string;summary:string;primary?:boolean}[];lastSync:string|null;error?:string};
 export function GoogleSettings({demo=false,onChanged}:{demo?:boolean;onChanged:()=>void}) {
   const [status,setStatus]=useState<Status|null>(null),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[confirm,setConfirm]=useState(false);
   async function load(){const response=await fetch("/api/google",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.message??"Não foi possível conferir a conexão.");setStatus(data);setSelected(data.calendars??[]);}
-  useEffect(()=>{if(demo)return;void load().catch(e=>setError(e instanceof Error?e.message:"Não foi possível conferir o Google."));if(new URLSearchParams(window.location.search).get("google")==="connected")setMessage("Google conectado. Escolha abaixo quais calendários pessoais importar.");if(new URLSearchParams(window.location.search).get("google")==="error")setError("Não foi possível conectar. Confira a URI de redirecionamento, a conta de teste e as permissões no Google Cloud e tente novamente.");},[demo]);
+  useEffect(()=>{if(demo)return;void load().catch(e=>setError(e instanceof Error?e.message:"Não foi possível conferir o Google."));if(new URLSearchParams(window.location.search).get("google")==="connected")setMessage("Google conectado. Escolha abaixo quais calendários pessoais importar.");if(new URLSearchParams(window.location.search).get("google")==="error")setError(callbackErrorMessage(new URLSearchParams(window.location.search).get("reason")));},[demo]);
   async function action(body:unknown){setBusy(true);setError("");setMessage("");try{const response=await fetch("/api/google",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),data=await response.json();if(!response.ok)throw new Error(data.message??"Não foi possível atualizar a conexão.");await load();onChanged();setConfirm(false);setMessage("Conexão atualizada. Confira os compromissos em laranja na agenda.");}catch(e){setError(e instanceof Error?e.message:"Não foi possível atualizar.");}finally{setBusy(false);}}
   return <section className="panel settings-card google-settings"><div className="settings-card-heading"><CalendarDays size={22}/><h2>Compromissos do Google</h2>{status?.connected&&<span className="subtle-badge"><Check size={12}/>Conectado</span>}</div><p>Escolha os calendários pessoais para mostrar os compromissos em laranja e avisar sobre conflitos com clientes. A importação é somente de leitura; compromissos manuais ficam no sistema.</p>
     {demo?<p className="info-box">A conexão real fica disponível ao entrar na sua conta. Na prévia, você pode testar o cadastro manual de compromissos.</p>:<>
