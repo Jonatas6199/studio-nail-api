@@ -3,14 +3,32 @@ import { useState } from "react";
 import { Check, Trash2 } from "lucide-react";
 import { formatDate, money, paidFor, todayISO, uid, METHODS, type Appointment, type Payment, type Store } from "@/lib/model";
 import type { RefundInput } from "@/lib/deletion";
-import { PaymentEditor } from "./editors";
 import { Button } from "./ui";
 
-export function CompleteAppointment({ store, appointment, onComplete, onBack }: { store: Store; appointment: Appointment; onComplete: (payment?: Payment) => Promise<boolean>; onBack: () => void }) {
-  const remaining = Math.max(0, appointment.price - paidFor(store, appointment.id));
-  return <div className="completion-flow"><p className="info-box">{appointment.pricePending ? "O valor deste atendimento ainda está a definir. Você pode concluir e registrar o recebimento depois de ajustar o preço." : `Saldo restante: ${money(remaining)}. Você pode registrar todo o saldo ou um pagamento parcial.`}</p>
-    {!appointment.pricePending && remaining > 0 ? <PaymentEditor appointment={appointment} store={store} onSave={payment => { void onComplete(payment); }} onClose={onBack} submitLabel="Concluir e registrar pagamento" alternativeAction={{ label: "Concluir sem registrar agora", onClick: () => { void onComplete(); } }} /> : <div className="form-footer"><Button variant="secondary" onClick={onBack}>Voltar</Button><Button icon={Check} onClick={() => { void onComplete(); }}>Concluir atendimento</Button></div>}
-  </div>;
+export function CompleteAppointment({ store, appointment, onComplete, onBack }: { store: Store; appointment: Appointment; onComplete: (payment?: Payment, additional?: {amount:number;description:string}) => Promise<boolean>; onBack: () => void }) {
+  const [hasAdditional,setHasAdditional]=useState(!!appointment.additionalPrice), [additionalValue,setAdditionalValue]=useState(String((appointment.additionalPrice??0)/100)), [description,setDescription]=useState(appointment.additionalDescription??"");
+  const [received,setReceived]=useState<string|null>(null), [date,setDate]=useState(todayISO), [method,setMethod]=useState("Pix"), [busy,setBusy]=useState(false), [error,setError]=useState("");
+  const [paymentId]=useState(uid), base=appointment.price-(appointment.additionalPrice??0), extra=hasAdditional?Math.round(Number(additionalValue)*100):0;
+  const total=base+extra, paid=paidFor(store,appointment.id), remaining=Math.max(0,total-paid);
+  async function finish(record:boolean) {
+    if(busy)return;
+    if(!appointment.pricePending&&(!Number.isSafeInteger(extra)||extra<0||hasAdditional&&extra===0||total>100000000||total<paid)){setError("Confira o adicional. O total precisa cobrir os valores já recebidos.");return;}
+    const value=record&&!appointment.pricePending?Math.round(Number(received??remaining/100)*100):0;
+    if(!Number.isSafeInteger(value)||value<0||value>remaining||record&&remaining>0&&value===0){setError("Informe um recebimento maior que zero e até o saldo restante.");return;}
+    setBusy(true);setError("");
+    try {if(!await onComplete(value?{id:paymentId,appointmentId:appointment.id,amount:value,date,method,kind:paid===0&&value<total?"deposit":"balance"}:undefined,appointment.pricePending?undefined:{amount:extra,description:hasAdditional?description.trim():""}))setError("Não foi possível concluir. Confira a mensagem do sistema.");}finally{setBusy(false);}
+  }
+  return <form className="completion-flow editor-form" onSubmit={e=>{e.preventDefault();void finish(true);}}>
+    {appointment.pricePending?<p className="info-box">O valor está a definir. Você pode concluir agora e ajustar o preço e o pagamento depois.</p>:<>
+      <label className="checkbox-label"><input type="checkbox" checked={hasAdditional} onChange={e=>{setHasAdditional(e.target.checked);setReceived(null);setError("");}}/>Incluir adicional no atendimento</label>
+      {hasAdditional&&<div className="additional-fields"><label>Valor do adicional (R$)<input type="number" min="0.01" max="1000000" step="0.01" required value={additionalValue} onChange={e=>{setAdditionalValue(e.target.value);setReceived(null);}}/></label><label>Descrição do adicional (opcional)<input maxLength={200} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Decoração, esmalte magnético, reconstrução…"/></label></div>}
+      <div className="payment-totals"><div><span>Procedimento</span><strong>{money(base)}</strong></div><div><span>Adicional</span><strong>{money(Number.isFinite(extra)?extra:0)}</strong></div><div><span>Total do atendimento</span><strong>{money(Number.isFinite(total)?total:base)}</strong></div><div><span>Já recebido</span><strong>{money(paid)}</strong></div><div><span>Saldo restante</span><strong>{money(Number.isFinite(remaining)?remaining:0)}</strong></div></div>
+      {remaining>0&&<><div className="form-grid"><label>Valor recebido agora (R$)<input type="number" min="0.01" max={remaining/100} step="0.01" required value={received??String(remaining/100)} onChange={e=>setReceived(e.target.value)}/></label><label>Data do recebimento<input type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label></div><label>Forma de pagamento<select value={method} onChange={e=>setMethod(e.target.value)}>{METHODS.map(m=><option key={m}>{m}</option>)}</select></label></>}
+    </>}
+    <p className="form-hint">O adicional faz parte do atendimento. O registro de pagamento é manual. Depois da conclusão, você poderá revisar a mensagem de cuidados.</p>
+    {error&&<p className="form-error" role="alert">{error}</p>}
+    <div className="form-footer"><Button variant="secondary" disabled={busy} onClick={onBack}>Voltar</Button>{!appointment.pricePending&&remaining>0&&<Button variant="secondary" disabled={busy} onClick={()=>void finish(false)}>Concluir sem registrar agora</Button>}<Button type="submit" icon={Check} disabled={busy}>{remaining>0&&!appointment.pricePending?"Concluir e registrar pagamento":"Concluir atendimento"}</Button></div>
+  </form>;
 }
 
 export function DeleteRecords({ store, appointments, clientName, deletingClient = false, onDelete, onBack }: { store: Store; appointments: Appointment[]; clientName: string; deletingClient?: boolean; onDelete: (refunds: RefundInput[]) => Promise<boolean>; onBack: () => void }) {

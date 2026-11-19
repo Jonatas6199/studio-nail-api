@@ -43,6 +43,8 @@ export async function POST(request: Request) {
         INACTIVE_APPOINTMENT: ["Este atendimento foi cancelado ou marcado como não compareceu.", 422],
         PROCEDURE_UNAVAILABLE: ["Um procedimento foi arquivado ou não está disponível. Confira sua seleção.", 422],
         REQUEST_REUSED: ["Não foi possível repetir esta operação. Atualize a página.", 409],
+        INVALID_ADDITIONAL: ["Confira o valor e a descrição do adicional. Defina o preço do procedimento antes de incluí-lo.", 400],
+        ADDITIONAL_EXCEEDS_TOTAL: ["O total do atendimento precisa incluir o adicional já registrado.", 400],
         MESSAGE_CHANGED: ["Os dados deste atendimento mudaram. Atualize a mensagem antes de marcar o envio.", 409],
       };
       const match = messages[error.message];

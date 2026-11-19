@@ -19,13 +19,13 @@ export function MessageSettings({ store, onSave }: { store: Store; onSave: (temp
     setTemplates({ ...templates, [kind]: templates[kind].slice(0, start) + token + templates[kind].slice(end) });
     requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(start + token.length, start + token.length); });
   }
-  return <><SectionTitle eyebrow="DO SEU JEITO" title="Suas mensagens" description="Personalize as confirmações, os lembretes e os convites de retorno pelo WhatsApp." />
+  return <><SectionTitle eyebrow="DO SEU JEITO" title="Suas mensagens" description="Personalize as confirmações, os lembretes, os cuidados após o atendimento, os cancelamentos e os convites de retorno." />
     <div className="template-layout"><form className="panel template-editor editor-form" onSubmit={async e => {
       e.preventDefault();
-      if (!Object.entries(templates).every(([key, value]) => validTemplate(value, key === "return" ? RETURN_FIELDS : key === "longInterval" ? INTERVAL_FIELDS : TEMPLATE_FIELDS))) { setError("Preencha os quatro modelos e use somente os campos de cada modelo."); return; }
+      if (!Object.entries(templates).every(([key, value]) => validTemplate(value, key === "return" ? RETURN_FIELDS : key === "longInterval" ? INTERVAL_FIELDS : TEMPLATE_FIELDS))) { setError("Preencha os seis modelos e use somente os campos de cada modelo."); return; }
       setSaving(true); setError(""); try { await onSave(templates); } finally { setSaving(false); }
     }}>
-      <div className="segmented template-tabs" aria-label="Modelo de mensagem">{([['confirmation', 'Confirmação'], ['reminder', 'Lembrete'], ['return', 'Sem retorno marcado'], ['longInterval', 'Intervalo longo']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={kind === key} className={kind === key ? "active" : ""} onClick={() => setKind(key)}>{label}</button>)}</div>
+      <div className="segmented template-tabs" aria-label="Modelo de mensagem">{([['confirmation', 'Confirmação'], ['reminder', 'Lembrete'], ['aftercare', 'Pós-atendimento'], ['cancellation', 'Cancelamento'], ['return', 'Sem retorno marcado'], ['longInterval', 'Intervalo longo']] as const).map(([key, label]) => <button key={key} type="button" aria-pressed={kind === key} className={kind === key ? "active" : ""} onClick={() => setKind(key)}>{label}</button>)}</div>
       <label htmlFor="message-template">Texto padrão</label><textarea id="message-template" ref={ref} value={templates[kind]} maxLength={2000} rows={12} onChange={e => setTemplates({ ...templates, [kind]: e.target.value })} />
       <div><p className="form-hint">Toque em um campo para inserir os dados:</p><div className="template-fields">{fields.map(field => <button key={field} type="button" onClick={() => insert(field)}>{`{${field}}`}</button>)}</div></div>
       <p className="form-hint">{kind === "return" ? "Para clientes sem próximo horário: usa o último atendimento concluído e os dias desde aquela data." : kind === "longInterval" ? "Para clientes que já têm um próximo horário: usa as duas datas e o intervalo entre elas. A mensagem não altera o agendamento." : 'O campo {pagamento} informa sinal, saldo ou quitação conforme os registros.'} A prévia usa dados de exemplo. Você ainda pode editar cada mensagem antes de enviar.</p>

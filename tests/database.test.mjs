@@ -344,3 +344,34 @@ test('long-interval preference persists per account and changes the server valid
  assert.deepEqual(otherWorkspace.data.retention,{inactiveAfterDays:26,longIntervalDays:25});
  await as(owner);
 });
+
+test('completion adds an extra service once, itemizes receipts, recalculates corrections and refunds the entire receipt',async()=>{
+ const c=randomUUID();await apply({type:'client.save',client:{id:c,name:'Adicional de teste',phone:'',notes:'',color:'sand'}});
+ const a={...base(),id:randomUUID(),clientId:c,date:'2019-02-01',price:10000},deposit={id:randomUUID(),appointmentId:a.id,date:a.date,amount:3000,method:'Pix',kind:'deposit'};
+ await apply({type:'appointment.save',appointment:a,payment:deposit});
+ const payment={id:randomUUID(),appointmentId:a.id,date:a.date,amount:9000,method:'Pix',kind:'balance'},additional={amount:2000,description:'Reconstrução'};
+ await assert.rejects(apply({type:'appointment.complete',id:a.id,additional,payment:{...payment,amount:9001}}),/PAYMENT_EXCEEDS_TOTAL/);
+ let w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;assert.equal(w.appointments.find(x=>x.id===a.id).price,10000);
+ for(const amount of [-1,1.5,100000001])await assert.rejects(apply({type:'appointment.complete',id:a.id,additional:{...additional,amount}}),/INVALID_ADDITIONAL/);
+ const command={type:'appointment.complete',id:a.id,additional,payment},key=randomUUID(),expected=revision;w=await apply(command,key);w=await apply(command,key,expected);
+ let saved=w.appointments.find(x=>x.id===a.id);assert.equal(saved.price,12000);assert.equal(saved.additionalPrice,2000);assert.equal(saved.additionalDescription,'Reconstrução');assert.equal(w.payments.filter(p=>p.appointmentId===a.id).reduce((v,p)=>v+p.amount,0),12000);assert.equal(w.payments.find(p=>p.id===payment.id).additionalAmount,2000);
+ let context=messageContext(w,saved);assert.equal(context.additionalPrice,2000);w=await apply({type:'message.sent',appointmentId:a.id,kind:'aftercare',context,sent:true});assert.ok(messageReceipt(w,saved,'aftercare'));
+ w=await apply({type:'payment.update',payment:{id:payment.id,amount:8000,date:a.date,method:'Pix'}});assert.equal(w.payments.find(p=>p.id===payment.id).additionalAmount,1000);assert.equal(messageReceipt(w,saved,'aftercare'),undefined);
+ await assert.rejects(apply({type:'appointment.save',appointment:{...a,price:1000}}),/PRICE_BELOW_PAID|ADDITIONAL_EXCEEDS_TOTAL/);
+ w=await apply({type:'appointment.delete',id:a.id,refund:{id:randomUUID(),appointmentId:a.id,date:'2019-02-02',method:'Pix'}});assert.equal(w.refunds.find(r=>r.appointmentId===a.id).amount,11000);assert.equal(w.payments.find(p=>p.id===payment.id).additionalAmount,1000);
+ const prepaid={...a,id:randomUUID(),date:'2019-03-01'};await apply({type:'appointment.save',appointment:prepaid,payment:{...deposit,id:randomUUID(),appointmentId:prepaid.id,date:prepaid.date,amount:10000}});
+ w=await apply({type:'appointment.complete',id:prepaid.id,additional,payment:{...payment,id:randomUUID(),appointmentId:prepaid.id,date:prepaid.date,amount:2000}});assert.equal(w.appointments.find(x=>x.id===prepaid.id).price,12000);assert.equal(w.payments.filter(p=>p.appointmentId===prepaid.id).reduce((n,p)=>n+(p.additionalAmount??0),0),2000);
+ await apply({type:'appointment.status',id:prepaid.id,status:'scheduled'});w=await apply({type:'appointment.complete',id:prepaid.id,additional});assert.equal(w.appointments.find(x=>x.id===prepaid.id).price,12000);
+ await apply({type:'appointment.status',id:prepaid.id,status:'scheduled'});await assert.rejects(apply({type:'appointment.complete',id:prepaid.id,additional:{amount:0,description:''}}),/PRICE_BELOW_PAID/);
+});
+
+test('aftercare and cancellation receipts enforce status, owner and current context, and newer templates survive legacy saves',async()=>{
+ const a={...base(),id:randomUUID(),date:'2019-04-01'};let w=await apply({type:'appointment.save',appointment:a}),saved=w.appointments.find(x=>x.id===a.id),context=messageContext(w,saved);
+ await assert.rejects(apply({type:'message.sent',appointmentId:a.id,kind:'aftercare',context,sent:true}),/INACTIVE_APPOINTMENT/);
+ w=await apply({type:'appointment.status',id:a.id,status:'cancelled'});saved=w.appointments.find(x=>x.id===a.id);context=messageContext(w,saved);
+ w=await apply({type:'message.sent',appointmentId:a.id,kind:'cancellation',context,sent:true});assert.ok(messageReceipt(w,saved,'cancellation'));
+ await assert.rejects(apply({type:'message.sent',appointmentId:a.id,kind:'cancellation',context:{...context,client:'Falso'},sent:true}),/MESSAGE_CHANGED/);
+ const templates={confirmation:'Oi {cliente}',reminder:'Até {data}',aftercare:'Obrigada! {valor_base} + {adicional}',cancellation:'Cancelado: {data}'};w=await apply({type:'messages.templates',templates});
+ w=await apply({type:'messages.templates',templates:{confirmation:'Olá {cliente}',reminder:'Até {data}'}});assert.equal(w.messageTemplates.aftercare,templates.aftercare);assert.equal(w.messageTemplates.cancellation,templates.cancellation);
+ await as(other);const foreign=(await db.query('select public.nail_read_workspace() as w')).rows[0].w;await assert.rejects(apply({type:'message.sent',appointmentId:a.id,kind:'cancellation',context,sent:true},randomUUID(),foreign.revision),/INVALID_APPOINTMENT/);await as(owner);
+});

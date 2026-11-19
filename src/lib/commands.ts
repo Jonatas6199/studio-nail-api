@@ -18,16 +18,16 @@ const appointment = z.object({
   overlapConfirmed: z.boolean().optional(),
   pricePending: z.boolean().optional(), timeUnknown: z.boolean().optional(),
 }).strict().refine(a => { const [h, m] = a.time.split(":").map(Number); return h * 60 + m + a.duration <= 1440; }, "O atendimento precisa terminar no mesmo dia.").refine(a => !a.pricePending || a.price === 0).refine(a => !a.timeUnknown || a.time === "00:00");
-const messageContext = z.object({ client: name(100), phone: text(24), date, time, procedures: z.array(name(100)).min(1).max(20), price: cents, paid: cents, deposit: cents, address: text(300), business: name(80), pricePending: z.boolean().optional(), timeUnknown: z.boolean().optional() }).strict();
+const messageContext = z.object({ client: name(100), phone: text(24), date, time, procedures: z.array(name(100)).min(1).max(20), price: cents, paid: cents, deposit: cents, address: text(300), business: name(80), pricePending: z.boolean().optional(), timeUnknown: z.boolean().optional(), additionalPrice: cents.optional() }).strict();
 
 const template = z.string().trim().min(1).max(2000).refine(validTemplate);
 const refund = z.object({ id, appointmentId: id, date, method: z.enum(METHODS as [string, ...string[]]) }).strict();
 const returnContext = z.object({ client: name(100), phone: text(24), date, procedures: z.array(name(100)).min(1).max(20), business: name(80) }).strict();
 const intervalContext = returnContext.extend({ lastAppointmentId: id, nextDate: date, nextTime: time, nextTimeUnknown: z.boolean(), nextProcedures: z.array(name(100)).min(1).max(20), intervalDays: z.number().int().min(2).max(3652058) }).strict();
 export const commandSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("messages.templates"), templates: z.object({ confirmation: template, reminder: template, return: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, RETURN_FIELDS)).optional(), longInterval: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, INTERVAL_FIELDS)).optional() }).strict() }).strict(),
+  z.object({ type: z.literal("messages.templates"), templates: z.object({ confirmation: template, reminder: template, return: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, RETURN_FIELDS)).optional(), longInterval: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, INTERVAL_FIELDS)).optional(), aftercare: template.optional(), cancellation: template.optional() }).strict() }).strict(),
   z.object({ type: z.literal("retention.settings"), inactiveAfterDays: z.number().int().min(1).max(365), longIntervalDays: z.number().int().min(1).max(365).optional() }).strict(),
-  z.object({ type: z.literal("appointment.complete"), id, payment: payment.optional(), overlapConfirmed: z.boolean().optional() }).strict(),
+  z.object({ type: z.literal("appointment.complete"), id, payment: payment.optional(), additional: z.object({amount:cents,description:text(200)}).strict().optional(), overlapConfirmed: z.boolean().optional() }).strict(),
   z.object({ type: z.literal("appointment.delete"), id, refund: refund.optional() }).strict(),
   z.object({ type: z.literal("client.delete"), id, appointmentIds: z.array(id).max(1000).refine(ids => new Set(ids).size === ids.length), refunds: z.array(refund).max(1000).refine(rows => new Set(rows.map(r => r.appointmentId)).size === rows.length) }).strict(),
   z.object({ type: z.literal("return.sent"), clientId: id, appointmentId: id, context: returnContext, sent: z.boolean() }).strict(),
@@ -41,7 +41,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("expense.add"), expense: z.object({ id, description: name(160), amount: cents.refine(n => n > 0), date, category: z.enum(CATEGORIES as [string, ...string[]]), method: z.enum(METHODS as [string, ...string[]]) }).strict() }).strict(),
   z.object({ type: z.literal("availability.save"), days: z.array(z.object({ date, times: z.array(time).max(48).refine(t => new Set(t).size === t.length) }).strict()).min(1).max(366) }).strict(),
   z.object({ type: z.literal("business.save"), business: z.object({ name: name(80), professional: name(50), phone: text(24), address: text(300).optional() }).strict() }).strict(),
-  z.object({ type: z.literal("message.sent"), appointmentId: id, kind: z.enum(["confirmation", "reminder"]), context: messageContext, sent: z.boolean() }).strict(),
+  z.object({ type: z.literal("message.sent"), appointmentId: id, kind: z.enum(["confirmation", "reminder", "aftercare", "cancellation"]), context: messageContext, sent: z.boolean() }).strict(),
 ]);
 
 export const mutationSchema = z.object({ requestId: id, revision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), command: commandSchema }).strict();

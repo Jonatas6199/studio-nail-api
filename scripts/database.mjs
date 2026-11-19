@@ -72,8 +72,13 @@ try {
     await perform({ type: "client.save", client: { id: checkClient, name: "Verificação temporária (revertida)", phone: "", notes: "", color: "sand" } });
     await perform({ type: "procedure.save", procedure: { id: checkProcedure, name: "Verificação temporária", description: "", price: 10000, duration: 60, active: true } });
     await perform({ type: "appointment.save", appointment: { id: checkAppointment, clientId: checkClient, date: "2020-01-02", time: "03:00", duration: 60, price: 10000, notes: "", status: "scheduled", procedures: [{ id: checkProcedure, name: "Verificação temporária", price: 10000, duration: 60 }] }, payment: { id: randomUUID(), appointmentId: checkAppointment, amount: 3000, date: "2020-01-02", method: "Pix", kind: "deposit" } });
-    const completed = await perform({ type: "appointment.complete", id: checkAppointment, payment: { id: randomUUID(), appointmentId: checkAppointment, amount: 2000, date: "2020-01-02", method: "Pix", kind: "balance" } });
+    const completed = await perform({ type: "appointment.complete", id: checkAppointment, additional: { amount: 2000, description: "Verificação temporária" }, payment: { id: randomUUID(), appointmentId: checkAppointment, amount: 2000, date: "2020-01-02", method: "Pix", kind: "balance" } });
     if (completed.appointments.find(a => a.id === checkAppointment)?.status !== "completed") throw new Error("A conclusão temporária falhou.");
+    const completedAppointment = completed.appointments.find(a => a.id === checkAppointment);
+    if (completedAppointment.price !== 12000 || completedAppointment.additionalPrice !== 2000) throw new Error("O adicional temporário não foi incluído no total.");
+    const aftercareContext = { client: "Verificação temporária (revertida)", phone: "", date: "2020-01-02", time: "03:00", procedures: completedAppointment.procedures.map(p => p.name), price: 12000, paid: 5000, deposit: 3000, address: completed.business.address ?? "", business: completed.business.name, additionalPrice: 2000 };
+    const aftercare = await perform({ type: "message.sent", appointmentId: checkAppointment, kind: "aftercare", context: aftercareContext, sent: true });
+    if (!aftercare.messages.some(m => m.appointmentId === checkAppointment && m.kind === "aftercare")) throw new Error("A marcação temporária do pós-atendimento falhou.");
     const deleted = await perform({ type: "appointment.delete", id: checkAppointment, refund: { id: randomUUID(), appointmentId: checkAppointment, date: "2020-01-03", method: "Pix" } });
     if (deleted.appointments.some(a => a.id === checkAppointment) || deleted.refunds.find(r => r.appointmentId === checkAppointment)?.amount !== 5000) throw new Error("A devolução temporária não conferiu.");
     await perform({ type: "client.delete", id: checkClient, appointmentIds: [], refunds: [] });
@@ -84,7 +89,7 @@ try {
     await client.query("rollback to savepoint foreign_account");
     if (!denied) throw new Error("Uma conta não autorizada conseguiu acessar o ateliê.");
     await client.query("rollback");
-    console.log(JSON.stringify({ protectedTables: 12, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true }));
+    console.log(JSON.stringify({ protectedTables: 12, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true, additionalAndAftercareRolledBack: true }));
   } else throw new Error("Ação desconhecida.");
 } catch (error) {
   try { await client.query("rollback"); } catch {}

@@ -120,8 +120,19 @@ A lista principal de clientes usa paginação de 10, 20, 30, 50 ou 100 cadastros
 
 Além dos retornos a combinar (sem próximo horário), Clientes e o sino exibem uma segunda lista visualmente distinta para clientes cujo próximo atendimento ultrapassa o limite configurado desde o último concluído (padrão: mais de 25 dias). Compara-se apenas o último concluído ao primeiro agendamento futuro; intervalos entre agendamentos futuros aparecem na ficha, sem gerar essa lista.
 
-Mensagens possui quatro modelos: confirmação, lembrete, sem retorno marcado e intervalo longo. O novo convite sugere um atendimento adicional entre as datas, com prévia editável, link manual do WhatsApp, cópia e marcação de envio independente. O comprovante manual perde validade se a cliente, o último realizado ou o próximo horário mudar. A migração `202611190009_long_intervals.sql` adiciona esse tipo de mensagem sem alterar recebimentos ou agendamentos.
+Mensagens possui modelos de confirmação, lembrete, pós-atendimento, cancelamento, sem retorno marcado e intervalo longo. O novo convite sugere um atendimento adicional entre as datas, com prévia editável, link manual do WhatsApp, cópia e marcação de envio independente. O comprovante manual perde validade se a cliente, o último realizado ou o próximo horário mudar. A migração `202611190009_long_intervals.sql` adiciona esse tipo de mensagem sem alterar recebimentos ou agendamentos.
 
 A ficha reúne futuros e realizados sob o título Agendamentos, em uma linha do tempo contínua. Os futuros continuam amarelos. Os intervalos ficam entre os cartões correspondentes, inclusive na ligação do próximo agendamento ao último realizado, e mostram apenas a quantidade de dias. Registros cancelados, faltas e agendamentos passados pendentes ficam em Outros registros.
 
 O limite de intervalo longo pode ser ajustado em Configurações > Retorno das clientes, entre 1 e 365 dias. A lista inclui intervalos estritamente maiores que o limite (25 dias → alerta a partir de 26), e o banco usa a mesma regra para validar a marcação manual da mensagem. A migração `202611190010_retention_interval.sql` define o padrão 25 para as contas existentes e preserva o prazo de ausência; salvamentos antigos sem o novo campo mantêm o limite atual.
+
+
+## Pós-atendimento, cancelamento, adicionais e avisos arquivados
+
+Mensagens oferece seis modelos, incluindo os cuidados após o atendimento com o texto fornecido pela profissional e o aviso de cancelamento. Ao concluir ou confirmar o cancelamento, abre-se a prévia editável. Envio, cópia e marcação continuam manuais; os mesmos botões permanecem disponíveis no atendimento. O pós-atendimento e o cancelamento não exigem endereço do ateliê nem horário conhecido para abrir o WhatsApp.
+
+A conclusão sempre mostra uma revisão, inclusive quando o procedimento já está pago. A opção Adicional permite informar valor e descrição de um serviço extra, somando-o ao preço do procedimento. Preço final, discriminação e eventual recebimento são salvos juntos. É possível concluir sem receber agora ou registrar um pagamento parcial. Ao reabrir um atendimento, o valor adicional existente é preservado e substituído na próxima conclusão, sem somá-lo duas vezes. Preços ainda indefinidos precisam ser ajustados antes de incluir adicionais.
+
+Os recebimentos liquidam primeiro o procedimento e depois o adicional. A discriminação é recalculada após correções, aparece nos recebimentos e no Financeiro e é exportada para Excel. Devoluções de exclusões abrangem o total recebido, incluindo adicionais. A migração é `202611190011_lifecycle_messages.sql`.
+
+Nos dois tipos de retorno, Já enviei arquiva somente o aviso correspondente. Arquivadas permite ver a mensagem ou desarquivar; as fichas continuam ativas. Apenas avisos válidos para o contexto atual são arquivados: um novo último atendimento, mudanças de contato ou de próximo horário podem gerar uma nova pendência. O sino conta somente pendências e os lembretes dos agendamentos.

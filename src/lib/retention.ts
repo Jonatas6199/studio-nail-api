@@ -72,3 +72,16 @@ export function intervalReceipt(store: Store, entry: LongInterval) {
   const key = (c: IntervalContext) => JSON.stringify([c.client, c.phone, c.date, c.procedures, c.business, c.lastAppointmentId, c.nextDate, c.nextTime, c.nextTimeUnknown, c.nextProcedures, c.intervalDays]);
   return store.intervalMessages?.find(m => m.clientId === entry.client.id && m.appointmentId === entry.next.id && key(m.context) === key(context));
 }
+export type ArchivedFollowup = {kind:"return";entry:ClientReturn;sentAt:string} | {kind:"interval";entry:LongInterval;sentAt:string};
+export function clientFollowupLists(store: Store, today = todayISO(), time = "00:00") {
+  const pendingReturns: ClientReturn[] = [], pendingIntervals: LongInterval[] = [], archived: ArchivedFollowup[] = [];
+  for (const entry of clientReturns(store,today,time).followups) {
+    const receipt=returnReceipt(store,entry);
+    if(receipt)archived.push({kind:"return",entry,sentAt:receipt.sentAt}); else pendingReturns.push(entry);
+  }
+  for (const entry of clientLongIntervals(store,today,time)) {
+    const receipt=intervalReceipt(store,entry);
+    if(receipt)archived.push({kind:"interval",entry,sentAt:receipt.sentAt}); else pendingIntervals.push(entry);
+  }
+  return {pendingReturns,pendingIntervals,archived:archived.sort((a,b)=>b.sentAt.localeCompare(a.sentAt))};
+}

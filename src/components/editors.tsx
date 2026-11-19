@@ -30,13 +30,14 @@ export function AppointmentEditor({ store, date, time = "09:00", appointment, in
   const existingPaid = appointment ? paidFor(store, appointment.id) : 0;
   function toggle(p: Procedure) {
     const next = selected.some(s => s.id === p.id) ? selected.filter(s => s.id !== p.id) : [...selected, { id: p.id, name: p.name, price: p.price, duration: p.duration }];
-    setSelected(next); setPricePending(false); setPrice(String(next.reduce((sum, s) => sum + s.price, 0) / 100)); setDuration(next.reduce((sum, s) => sum + s.duration, 0) || 30); setAllowOverlap(false);
+    setSelected(next); setPricePending(false); setPrice(String((next.reduce((sum, s) => sum + s.price, 0)+(appointment?.additionalPrice??0)) / 100)); setDuration(next.reduce((sum, s) => sum + s.duration, 0) || 30); setAllowOverlap(false);
   }
   function submit(e: FormEvent) {
     e.preventDefault();
     if ((!newClient && !clientId) || (newClient && !name.trim())) return setError("Selecione ou cadastre uma cliente.");
     if (!selected.length) return setError("Selecione pelo menos um procedimento.");
     if (!Number.isFinite(amount) || amount < 0 || duration < 5 || minutes(start) + duration > 1440) return setError("Confira o valor e a duração. O atendimento deve terminar no mesmo dia.");
+    if (amount < (appointment?.additionalPrice??0) || pricePending && appointment?.additionalPrice) return setError("O total precisa incluir o adicional já registrado.");
     if (!Number.isFinite(signal) || signal < 0 || signal + existingPaid > amount) return setError("O total recebido não pode ser maior que o valor do atendimento.");
     if (overlapping.length && !allowOverlap) return setError("Confirme a sobreposição para continuar.");
     const client = newClient ? { id: draftClientId, name: name.trim(), phone, notes: "", color: COLORS[store.clients.length % COLORS.length] } : undefined;
@@ -54,6 +55,7 @@ export function AppointmentEditor({ store, date, time = "09:00", appointment, in
     {nearby.length > 0 && <div className="warning-box interval-warning" role="status"><AlertTriangle size={17} /><div><strong>Intervalo menor que 20 dias</strong>{nearby.map(({ appointment: other, days }) => <p key={other.id}>{days} {days === 1 ? "dia" : "dias"} de intervalo para {other.status === "completed" ? "o atendimento realizado" : "o agendamento"} em {other.date.split("-").reverse().join("/")}. Você pode continuar.</p>)}</div></div>}
     {!store.availability[day]?.includes(start) && <p className="form-hint">Este início está fora dos horários cadastrados. Você pode registrar este atendimento como exceção.</p>}
     <div className="form-grid"><label>Valor do atendimento (R$)<input type="number" min="0" step="0.01" required={!pricePending} value={price} onChange={e => { setPrice(e.target.value); setPricePending(e.target.value === ""); }} /></label>{!appointment && <label>Sinal ou valor recebido (R$)<input type="number" min="0" step="0.01" value={deposit} onChange={e => setDeposit(e.target.value)} placeholder="0,00" /></label>}{!appointment && signal > 0 && <label>Forma de pagamento<select value={method} onChange={e => setMethod(e.target.value)}>{METHODS.map(m => <option key={m}>{m}</option>)}</select></label>}</div>
+    {!!appointment?.additionalPrice&&<p className="form-hint">O total inclui {money(appointment.additionalPrice)} de adicional{appointment.additionalDescription?` (${appointment.additionalDescription})`:""}.</p>}
     {pricePending && <p className="info-box">Valor a definir. Preencha o preço quando combinar com a cliente; este atendimento ainda não entra no total previsto.</p>}
     <p className="form-hint">O preço e a duração personalizados valem apenas para este agendamento.</p>
     <label>Observações<textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Preferências, cuidados ou algum detalhe importante…" rows={3} maxLength={1000} /></label>

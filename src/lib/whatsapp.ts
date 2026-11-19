@@ -19,10 +19,10 @@ export function messageContext(store: Store, appointment: Appointment): MessageC
   return { client: client?.name ?? "Cliente", phone: client?.phone ?? "", date: appointment.date, time: appointment.time,
     procedures: appointment.procedures.map(p => p.name), price: appointment.price, paid: paidFor(store, appointment.id),
     deposit: store.payments.filter(p => p.appointmentId === appointment.id && p.kind === "deposit").reduce((sum, p) => sum + p.amount, 0),
-    address: store.business.address ?? "", business: store.business.name, ...(appointment.pricePending ? { pricePending: true } : {}), ...(appointment.timeUnknown ? { timeUnknown: true } : {}) };
+    address: store.business.address ?? "", business: store.business.name, ...(appointment.additionalPrice ? {additionalPrice:appointment.additionalPrice} : {}), ...(appointment.pricePending ? { pricePending: true } : {}), ...(appointment.timeUnknown ? { timeUnknown: true } : {}) };
 }
 export function contextKey(c: MessageContext): string {
-  return JSON.stringify([c.client, c.phone, c.date, c.time, c.procedures, c.price, c.paid, c.deposit, c.address, c.business, c.pricePending ?? false, c.timeUnknown ?? false]);
+  return JSON.stringify([c.client, c.phone, c.date, c.time, c.procedures, c.price, c.paid, c.deposit, c.address, c.business, c.pricePending ?? false, c.timeUnknown ?? false,c.additionalPrice??0]);
 }
 export function messageReceipt(store: Store, a: Appointment, kind: MessageKind) {
   const context = contextKey(messageContext(store, a));

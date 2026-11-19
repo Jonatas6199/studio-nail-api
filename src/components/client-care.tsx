@@ -1,15 +1,15 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Check, Copy, MessageCircle, RotateCcw, ChevronRight, Users, CalendarClock } from "lucide-react";
+import { Check, Copy, MessageCircle, RotateCcw, ChevronRight, Users, CalendarClock, Archive } from "lucide-react";
 import { addDays, formatDate, initials, type Client, type IntervalContext, type ReturnContext, type Store } from "@/lib/model";
-import { absenceTone, clientLongIntervals, clientReturns, frequentClients, intervalContext, intervalReceipt, returnContext, returnReceipt, type ClientReturn, type LongInterval } from "@/lib/retention";
+import { absenceTone, clientFollowupLists, frequentClients, intervalContext, intervalReceipt, returnContext, returnReceipt, type ArchivedFollowup, type ClientReturn, type LongInterval } from "@/lib/retention";
 import { DEFAULT_TEMPLATES, renderIntervalMessage, renderReturnMessage } from "@/lib/message-templates";
 import { whatsappLink, whatsappNumber } from "@/lib/whatsapp";
 import { Button, EmptyState } from "./ui";
 
-export function ClientCare({ store, today, time, onClient, onMessage, onInterval, compact = false }: { store: Store; today: string; time: string; onClient: (c: Client) => void; onMessage: (entry: ClientReturn) => void; onInterval: (entry: LongInterval) => void; compact?: boolean }) {
-  const { followups } = clientReturns(store, today, time);
-  const longIntervals = clientLongIntervals(store, today, time);
+export function ClientCare({ store, today, time, onClient, onMessage, onInterval, onRestore, compact = false }: { store: Store; today: string; time: string; onClient: (c: Client) => void; onMessage: (entry: ClientReturn) => void; onInterval: (entry: LongInterval) => void; onRestore: (row: ArchivedFollowup) => Promise<boolean>; compact?: boolean }) {
+  const {pendingReturns:followups,pendingIntervals:longIntervals,archived}=clientFollowupLists(store,today,time);
+  const [restoring,setRestoring]=useState("");
   return <div className={compact ? "care-panels compact-care unified-care-wrapper" : "care-panels unified-care-wrapper"}>
     <section className={compact ? "care-section unified-care" : "panel care-section unified-care"} aria-label="Clientes sem retorno marcado"><div className="care-heading"><h2>Retornos a combinar</h2><span className="subtle-badge">{followups.length}</span></div><p>Clientes sem próximo horário marcado. Prepare uma mensagem para combinar o retorno.</p>
       {followups.length ? <div className="care-list">{followups.map(entry => <article className="care-row" key={entry.client.id}>
@@ -23,6 +23,9 @@ export function ClientCare({ store, today, time, onClient, onMessage, onInterval
         <Button variant="secondary" icon={MessageCircle} onClick={() => onInterval(entry)}>{intervalReceipt(store, entry) ? "Ver convite de atendimento" : "Sugerir atendimento no intervalo"}</Button>
       </article>)}</div> : <p className="care-empty">Nenhum retorno marcado com intervalo acima de {store.retention?.longIntervalDays ?? 25} dias.</p>}
     </section>
+    <details className={compact?"care-section archived-care":"panel care-section archived-care"}><summary><span><Archive size={18}/>Arquivadas</span><span className="subtle-badge">{archived.length}</span></summary><p>Avisos que você marcou como enviados. As fichas das clientes continuam ativas. Um novo atendimento ou mudança de horário pode gerar outro aviso.</p>
+      {archived.length?<div className="care-list">{archived.map(row=><article className="care-row" key={`${row.kind}-${row.entry.client.id}`}><button className="care-client" onClick={()=>onClient(row.entry.client)}><span className={`avatar ${row.entry.client.color}`}>{initials(row.entry.client.name)}</span><span><strong>{row.entry.client.name}</strong><small>{row.kind==="return"?"Sem retorno marcado":"Intervalo longo"} · {row.kind==="interval"?row.entry.interval:row.entry.days} dias</small><small>Você marcou como enviada em {new Date(row.sentAt).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})}</small></span><ChevronRight size={15}/></button><div className="message-actions"><Button variant="secondary" icon={MessageCircle} onClick={()=>row.kind==="return"?onMessage(row.entry):onInterval(row.entry)}>Ver mensagem</Button><Button variant="ghost" disabled={!!restoring} icon={RotateCcw} onClick={async()=>{setRestoring(`${row.kind}-${row.entry.client.id}`);try{await onRestore(row);}finally{setRestoring("");}}}>Desarquivar</Button></div></article>)}</div>:<p className="care-empty">Nenhum aviso arquivado.</p>}
+    </details>
   </div>;
 }
 

@@ -6,17 +6,17 @@ export type Appointment = {
   procedures: { id: string; name: string; price: number; duration: number }[];
   price: number; notes: string; status: "scheduled" | "completed" | "cancelled" | "absent";
   overlapConfirmed?: boolean; googleDeletionPending?: boolean;
-  pricePending?: boolean; timeUnknown?: boolean;
+  pricePending?: boolean; timeUnknown?: boolean; additionalPrice?: number; additionalDescription?: string;
 };
-export type Payment = { id: string; appointmentId: string; amount: number; date: string; method: string; kind: "deposit" | "balance"; clientName?: string; appointmentDate?: string; deletedAppointment?: boolean };
+export type Payment = { id: string; appointmentId: string; amount: number; date: string; method: string; kind: "deposit" | "balance"; additionalAmount?: number; clientName?: string; appointmentDate?: string; deletedAppointment?: boolean };
 export type Refund = { id: string; appointmentId: string; clientName: string; amount: number; date: string; method: string };
 export type ReturnContext = { client: string; phone: string; date: string; procedures: string[]; business: string };
 export type ReturnReceipt = { clientId: string; appointmentId: string; context: ReturnContext; sentAt: string };
 export type IntervalContext = ReturnContext & { lastAppointmentId: string; nextDate: string; nextTime: string; nextTimeUnknown: boolean; nextProcedures: string[]; intervalDays: number };
 export type IntervalReceipt = { clientId: string; appointmentId: string; context: IntervalContext; sentAt: string };
 export type Expense = { id: string; description: string; amount: number; date: string; category: string; method: string };
-export type MessageKind = "confirmation" | "reminder";
-export type MessageContext = { client: string; phone: string; date: string; time: string; procedures: string[]; price: number; paid: number; deposit: number; address: string; business: string; pricePending?: boolean; timeUnknown?: boolean };
+export type MessageKind = "confirmation" | "reminder" | "aftercare" | "cancellation";
+export type MessageContext = { client: string; phone: string; date: string; time: string; procedures: string[]; price: number; paid: number; deposit: number; address: string; business: string; pricePending?: boolean; timeUnknown?: boolean; additionalPrice?: number };
 export type MessageReceipt = { appointmentId: string; kind: MessageKind; context: MessageContext; sentAt: string };
 export type Store = { version: 1; clients: Client[]; procedures: Procedure[]; appointments: Appointment[]; payments: Payment[]; expenses: Expense[]; availability: Record<string, string[]>; business: { name: string; professional: string; phone: string; address?: string }; messageTemplates?: import("./message-templates").MessageTemplates; messages?: MessageReceipt[]; refunds?: Refund[]; returnMessages?: ReturnReceipt[]; intervalMessages?: IntervalReceipt[]; retention?: { inactiveAfterDays: number; longIntervalDays?: number } };
 
