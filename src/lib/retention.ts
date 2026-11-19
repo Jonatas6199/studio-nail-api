@@ -27,7 +27,7 @@ export function clientLongIntervals(store: Store, today = todayISO(), time = "00
     const last = completedVisits(store, client.id, today)[0], next = futureAppointments(store, client.id, today, time)[0];
     if (!last || !next) return [];
     const interval = daysBetween(last.date, next.date);
-    return interval > 21 ? [{ client, last, next, interval, days: daysBetween(last.date, today) }] : [];
+    return interval > (store.retention?.longIntervalDays ?? 25) ? [{ client, last, next, interval, days: daysBetween(last.date, today) }] : [];
   }).sort((a, b) => b.interval - a.interval || a.next.date.localeCompare(b.next.date) || a.client.name.localeCompare(b.client.name, "pt-BR"));
 }
 export function clientReturns(store: Store, today = todayISO(), time = "00:00") {

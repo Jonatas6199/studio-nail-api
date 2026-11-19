@@ -23,10 +23,10 @@ const messageContext = z.object({ client: name(100), phone: text(24), date, time
 const template = z.string().trim().min(1).max(2000).refine(validTemplate);
 const refund = z.object({ id, appointmentId: id, date, method: z.enum(METHODS as [string, ...string[]]) }).strict();
 const returnContext = z.object({ client: name(100), phone: text(24), date, procedures: z.array(name(100)).min(1).max(20), business: name(80) }).strict();
-const intervalContext = returnContext.extend({ lastAppointmentId: id, nextDate: date, nextTime: time, nextTimeUnknown: z.boolean(), nextProcedures: z.array(name(100)).min(1).max(20), intervalDays: z.number().int().min(22).max(3652058) }).strict();
+const intervalContext = returnContext.extend({ lastAppointmentId: id, nextDate: date, nextTime: time, nextTimeUnknown: z.boolean(), nextProcedures: z.array(name(100)).min(1).max(20), intervalDays: z.number().int().min(2).max(3652058) }).strict();
 export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("messages.templates"), templates: z.object({ confirmation: template, reminder: template, return: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, RETURN_FIELDS)).optional(), longInterval: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, INTERVAL_FIELDS)).optional() }).strict() }).strict(),
-  z.object({ type: z.literal("retention.settings"), inactiveAfterDays: z.number().int().min(1).max(365) }).strict(),
+  z.object({ type: z.literal("retention.settings"), inactiveAfterDays: z.number().int().min(1).max(365), longIntervalDays: z.number().int().min(1).max(365).optional() }).strict(),
   z.object({ type: z.literal("appointment.complete"), id, payment: payment.optional(), overlapConfirmed: z.boolean().optional() }).strict(),
   z.object({ type: z.literal("appointment.delete"), id, refund: refund.optional() }).strict(),
   z.object({ type: z.literal("client.delete"), id, appointmentIds: z.array(id).max(1000).refine(ids => new Set(ids).size === ids.length), refunds: z.array(refund).max(1000).refine(rows => new Set(rows.map(r => r.appointmentId)).size === rows.length) }).strict(),

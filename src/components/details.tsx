@@ -18,17 +18,16 @@ export function AppointmentDetails({ appointment: a, store, onEdit, onPayment, o
 export function ClientDetails({ client, store, today, time, onEdit, onNew, onOpen, onDelete, onBack }: { client: Client; store: Store; today: string; time: string; onEdit: () => void; onNew: () => void; onOpen: (a: Appointment) => void; onDelete: () => void; onBack?: () => void }) {
   const { completed, upcoming, others } = clientTimeline(store, client.id, today, time);
   function visit(a: Appointment, pending = false) { return <button key={a.id} className={pending ? "future-visit" : undefined} onClick={() => onOpen(a)}><div><strong>{a.procedures.map(p => p.name).join(" + ")}</strong><small>{formatDate(a.date, {day:"2-digit",month:"2-digit",year:"numeric"})} · {appointmentStart(a)} · {STATUS[a.status]}</small></div><strong>{appointmentPrice(a)}</strong><ChevronRight size={15} /></button>; }
+  function interval(days: number) { return <div className={`visit-interval ${intervalTone(days)}`} aria-label={`Intervalo de ${days} ${days === 1 ? "dia" : "dias"}`}><i/><span>{days} {days === 1 ? "dia" : "dias"}</span><i/></div>; }
   return <div className="client-details">
     {onBack && <Button variant="ghost" icon={ArrowLeft} onClick={onBack}>Voltar ao agendamento</Button>}
     <div className="detail-client"><span className={`avatar extra-large ${client.color}`}>{initials(client.name)}</span><div><h3>{client.name}</h3><p>{client.phone || "Sem telefone cadastrado"}</p></div></div>
     {client.notes && <div className="detail-notes"><span className="eyebrow">SOBRE A CLIENTE</span><p>{client.notes}</p></div>}
-    <div className="subheading"><h3>Próximos agendamentos</h3><span>{upcoming.length} {upcoming.length === 1 ? "agendado" : "agendados"}</span></div>
-    {upcoming.length ? <div className="client-history visit-timeline future-timeline">{[...upcoming].reverse().map(({ appointment, previous, days }) => <Fragment key={appointment.id}>
+    <div className="subheading"><h3>Agendamentos</h3><span>{upcoming.length + completed.length} {upcoming.length + completed.length === 1 ? "registro" : "registros"}</span></div>
+    {upcoming.length + completed.length ? <div className="client-history visit-timeline future-timeline">{[...upcoming].reverse().map(({ appointment, days }) => <Fragment key={appointment.id}>
       {visit(appointment, true)}
-      {days !== null && previous && <div className={`visit-interval ${intervalTone(days)}`} aria-label={`Intervalo de ${days} dias ${previous.status === "completed" ? "entre o último atendimento realizado e o próximo agendamento" : "entre agendamentos futuros"}`}><i/><span>{days} {days === 1 ? "dia" : "dias"} {previous.status === "completed" ? `desde o último realizado (${formatDate(previous.date, {day:"2-digit",month:"2-digit"})})` : "entre agendamentos"}</span><i/></div>}
-    </Fragment>)}</div> : <p className="care-empty">Nenhum próximo horário marcado.</p>}
-    <div className="subheading"><h3>Atendimentos realizados</h3><span>{completed.length} {completed.length === 1 ? "concluído" : "concluídos"}</span></div>
-    {completed.length ? <div className="client-history visit-timeline">{completed.map((a, i) => { const older=completed[i+1], days=older ? daysBetween(older.date,a.date) : null; return <Fragment key={a.id}>{visit(a)}{days!==null && <div className={`visit-interval ${intervalTone(days)}`} aria-label={`Intervalo de ${days} dias entre atendimentos concluídos`}><i/><span>{days} {days===1?"dia":"dias"}</span><i/></div>}</Fragment>; })}</div> : <p className="care-empty">Nenhum atendimento concluído ainda.</p>}
+      {days !== null && interval(days)}
+    </Fragment>)}{completed.map((a, i) => { const older=completed[i+1]; return <Fragment key={a.id}>{visit(a)}{older && interval(daysBetween(older.date,a.date))}</Fragment>; })}</div> : <p className="care-empty">Nenhum atendimento registrado ainda.</p>}
     {others.length>0 && <><div className="subheading"><h3>Outros registros</h3><span>{others.length} registros</span></div><div className="client-history">{others.map(a => visit(a))}</div></>}
     <div className="form-footer"><Button variant="secondary" icon={Pencil} onClick={onEdit}>Editar cliente</Button><Button icon={Plus} onClick={onNew}>Agendar atendimento</Button></div>
     <div className="danger-zone"><Button variant="ghost" icon={Trash2} onClick={onDelete}>Excluir cliente</Button></div>

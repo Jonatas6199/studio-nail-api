@@ -118,8 +118,10 @@ A lista principal de clientes usa paginação de 10, 20, 30, 50 ou 100 cadastros
 
 ## Retornos com intervalo longo
 
-Além dos retornos a combinar (sem próximo horário), Clientes e o sino exibem uma segunda lista visualmente distinta para clientes cujo próximo atendimento está a mais de 21 dias do último concluído. Compara-se apenas o último concluído ao primeiro agendamento futuro; intervalos entre agendamentos futuros aparecem na ficha, sem gerar essa lista.
+Além dos retornos a combinar (sem próximo horário), Clientes e o sino exibem uma segunda lista visualmente distinta para clientes cujo próximo atendimento ultrapassa o limite configurado desde o último concluído (padrão: mais de 25 dias). Compara-se apenas o último concluído ao primeiro agendamento futuro; intervalos entre agendamentos futuros aparecem na ficha, sem gerar essa lista.
 
 Mensagens possui quatro modelos: confirmação, lembrete, sem retorno marcado e intervalo longo. O novo convite sugere um atendimento adicional entre as datas, com prévia editável, link manual do WhatsApp, cópia e marcação de envio independente. O comprovante manual perde validade se a cliente, o último realizado ou o próximo horário mudar. A migração `202611190009_long_intervals.sql` adiciona esse tipo de mensagem sem alterar recebimentos ou agendamentos.
 
-A ficha mostra os horários futuros em ordem decrescente, com cards amarelos, antes do histórico concluído, mantendo uma linha do tempo contínua. Os intervalos ficam entre os cartões correspondentes, incluindo a ligação entre o próximo agendamento e o último atendimento realizado. Registros cancelados, faltas e agendamentos passados pendentes ficam em Outros registros.
+A ficha reúne futuros e realizados sob o título Agendamentos, em uma linha do tempo contínua. Os futuros continuam amarelos. Os intervalos ficam entre os cartões correspondentes, inclusive na ligação do próximo agendamento ao último realizado, e mostram apenas a quantidade de dias. Registros cancelados, faltas e agendamentos passados pendentes ficam em Outros registros.
+
+O limite de intervalo longo pode ser ajustado em Configurações > Retorno das clientes, entre 1 e 365 dias. A lista inclui intervalos estritamente maiores que o limite (25 dias → alerta a partir de 26), e o banco usa a mesma regra para validar a marcação manual da mensagem. A migração `202611190010_retention_interval.sql` define o padrão 25 para as contas existentes e preserva o prazo de ausência; salvamentos antigos sem o novo campo mantêm o limite atual.

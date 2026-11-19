@@ -73,13 +73,16 @@ test('deletion preserves the original receipt and accounts for the refund in its
 });
 
 
-test('long-interval alerts compare only the latest completed visit and nearest future booking, starting at 22 days', () => {
+test('long-interval alerts compare only the latest completed visit and nearest future booking with a configurable 25-day default', () => {
   const s = createDemo('2026-11-19'), a = s.appointments[0]; s.clients = s.clients.slice(0, 1);
-  s.appointments = [{...a,id:'last',date:'2026-11-01',status:'completed'}, {...a,id:'next',date:'2026-11-22',status:'scheduled'}, {...a,id:'later',date:'2026-12-30',status:'scheduled'}];
+  s.appointments = [{...a,id:'last',date:'2026-11-01',status:'completed'}, {...a,id:'next',date:'2026-11-26',status:'scheduled'}, {...a,id:'later',date:'2026-12-30',status:'scheduled'}];
   assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
-  s.appointments[1].date='2026-11-23';
-  const entry=clientLongIntervals(s,'2026-11-19')[0]; assert.equal(entry.interval,22); assert.equal(entry.next.id,'next'); assert.equal(entry.days,18);
+  s.appointments[1].date='2026-11-27';
+  const entry=clientLongIntervals(s,'2026-11-19')[0]; assert.equal(entry.interval,26); assert.equal(entry.next.id,'next'); assert.equal(entry.days,18);
   assert.equal(clientReturns(s,'2026-11-19').followups.length,0);
+  s.retention={inactiveAfterDays:26,longIntervalDays:26}; assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
+  s.retention.longIntervalDays=24; s.appointments[1].date='2026-11-26'; assert.equal(clientLongIntervals(s,'2026-11-19')[0].interval,25);
+  s.retention.longIntervalDays=25; s.appointments[1].date='2026-11-27';
   s.appointments.push({...s.appointments[1],id:'another-next'}); assert.equal(clientLongIntervals(s,'2026-11-19')[0].next.id,'another-next');
   s.appointments.push({...a,id:'recent',date:'2026-11-10',status:'completed',procedures:[s.procedures[1]]});
   assert.equal(clientLongIntervals(s,'2026-11-19').length,0);
@@ -111,4 +114,12 @@ test('interval invitations use their own template and receipt, invalidating chan
   s.appointments[1].time='21:00'; assert.equal(intervalReceipt(s,clientLongIntervals(s,'2026-11-20')[0]),undefined);
   assert.match(renderIntervalMessage({...context,nextTimeUnknown:true},entry.days,'{horario_proximo_atendimento}'),/a definir/);
   assert.equal(commandSchema.safeParse({type:'messages.templates',templates:{...DEFAULT_TEMPLATES,longInterval:'{senha}'}}).success,false);
+});
+
+
+test('long-interval settings validate whole days within the configurable range and accept older saves', () => {
+  const command={type:'retention.settings',inactiveAfterDays:26};
+  assert.ok(commandSchema.safeParse(command).success);
+  for (const longIntervalDays of [1,25,365]) assert.ok(commandSchema.safeParse({...command,longIntervalDays}).success);
+  for (const longIntervalDays of [0,366,25.5,null,'25']) assert.equal(commandSchema.safeParse({...command,longIntervalDays}).success,false);
 });

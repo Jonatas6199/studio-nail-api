@@ -298,11 +298,11 @@ test('interval invitations validate the nearest booking, isolate receipts and in
  const today=(await db.query("select to_char((now() at time zone 'America/Sao_Paulo')::date,'YYYY-MM-DD') as day")).rows[0].day;
  const c=randomUUID(); await apply({type:'client.save',client:{id:c,name:'Cliente de intervalo',phone:'11999991234',notes:'',color:'sand'}});
  const last={...base(),id:randomUUID(),clientId:c,date:addDays(today,-10),overlapConfirmed:true};
- const next={...base(),id:randomUUID(),clientId:c,date:addDays(today,12),overlapConfirmed:true};
+ const next={...base(),id:randomUUID(),clientId:c,date:addDays(today,16),overlapConfirmed:true};
  const later={...next,id:randomUUID(),date:addDays(today,60)};
  await apply({type:'appointment.save',appointment:last}); await apply({type:'appointment.complete',id:last.id}); await apply({type:'appointment.save',appointment:next});
  let w=await apply({type:'appointment.save',appointment:later}),entry=clientLongIntervals(w,today).find(e=>e.client.id===c),context=intervalContext(w,entry);
- assert.equal(context.intervalDays,22);
+ assert.equal(context.intervalDays,26);
  const command={type:'interval.sent',clientId:c,appointmentId:next.id,context,sent:true};
  await assert.rejects(apply({...command,appointmentId:later.id}),/MESSAGE_CHANGED/);
  await assert.rejects(apply({...command,context:{...context,nextTime:'22:00'}}),/MESSAGE_CHANGED/);
@@ -318,7 +318,29 @@ test('interval invitations validate the nearest booking, isolate receipts and in
  await assert.rejects(apply(command),/MESSAGE_CHANGED/);
  w=await apply({...command,context:intervalContext(w,entry)}); assert.ok(intervalReceipt(w,entry));
  w=await apply({...command,sent:false}); assert.equal(w.intervalMessages.filter(m=>m.clientId===c).length,0);
- w=await apply({type:'appointment.save',appointment:{...next,date:addDays(today,11)}});
- await assert.rejects(apply({...command,context:{...context,nextDate:addDays(today,11),intervalDays:21}}),/MESSAGE_CHANGED/);
+ w=await apply({type:'appointment.save',appointment:{...next,date:addDays(today,15)}});
+ await assert.rejects(apply({...command,context:{...context,nextDate:addDays(today,15),intervalDays:25}}),/MESSAGE_CHANGED/);
  assert.equal(clientLongIntervals(w,today).some(e=>e.client.id===c),false);
+});
+
+
+test('long-interval preference persists per account and changes the server validation without resetting absence settings',async()=>{
+ let w=await apply({type:'retention.settings',inactiveAfterDays:28,longIntervalDays:25});
+ assert.deepEqual(w.retention,{inactiveAfterDays:28,longIntervalDays:25});
+ const today=(await db.query("select to_char((now() at time zone 'America/Sao_Paulo')::date,'YYYY-MM-DD') as day")).rows[0].day;
+ const entry=clientLongIntervals(w,today).find(e=>e.client.name==='Cliente de intervalo');
+ assert.equal(entry,undefined); // The earlier fixture now has an exact 25-day interval.
+ w=await apply({type:'retention.settings',inactiveAfterDays:28,longIntervalDays:24});
+ const eligible=clientLongIntervals(w,today).find(e=>e.client.name==='Cliente de intervalo'),context=intervalContext(w,eligible);
+ assert.equal(context.intervalDays,25);
+ const command={type:'interval.sent',clientId:eligible.client.id,appointmentId:eligible.next.id,context,sent:true};
+ w=await apply(command); assert.ok(intervalReceipt(w,eligible));
+ w=await apply({type:'retention.settings',inactiveAfterDays:29}); assert.deepEqual(w.retention,{inactiveAfterDays:29,longIntervalDays:24});
+ w=await apply({type:'retention.settings',inactiveAfterDays:29,longIntervalDays:25});
+ await assert.rejects(apply(command),/MESSAGE_CHANGED/);
+ for (const longIntervalDays of [0,366,24.5,null,'25']) await assert.rejects(apply({type:'retention.settings',inactiveAfterDays:29,longIntervalDays}),/INVALID_COMMAND/);
+ assert.equal((await db.query('select public.nail_read_workspace() as w')).rows[0].w.data.retention.longIntervalDays,25);
+ await as(other);const otherWorkspace=(await db.query('select public.nail_read_workspace() as w')).rows[0].w;
+ assert.deepEqual(otherWorkspace.data.retention,{inactiveAfterDays:26,longIntervalDays:25});
+ await as(owner);
 });
