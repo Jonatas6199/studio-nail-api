@@ -1,5 +1,5 @@
 export type View = "agenda" | "availability" | "clients" | "procedures" | "finance" | "settings" | "messages";
-export type Client = { id: string; name: string; phone: string; notes: string; color: string };
+export type Client = { id: string; name: string; phone: string; notes: string; color: string; deletedAt?: string };
 export type Procedure = { id: string; name: string; description: string; price: number; duration: number; active: boolean };
 export type Appointment = {
   id: string; clientId: string; date: string; time: string; duration: number;
@@ -8,12 +8,15 @@ export type Appointment = {
   overlapConfirmed?: boolean; googleDeletionPending?: boolean;
   pricePending?: boolean; timeUnknown?: boolean;
 };
-export type Payment = { id: string; appointmentId: string; amount: number; date: string; method: string; kind: "deposit" | "balance" };
+export type Payment = { id: string; appointmentId: string; amount: number; date: string; method: string; kind: "deposit" | "balance"; clientName?: string; appointmentDate?: string; deletedAppointment?: boolean };
+export type Refund = { id: string; appointmentId: string; clientName: string; amount: number; date: string; method: string };
+export type ReturnContext = { client: string; phone: string; date: string; procedures: string[]; business: string };
+export type ReturnReceipt = { clientId: string; appointmentId: string; context: ReturnContext; sentAt: string };
 export type Expense = { id: string; description: string; amount: number; date: string; category: string; method: string };
 export type MessageKind = "confirmation" | "reminder";
 export type MessageContext = { client: string; phone: string; date: string; time: string; procedures: string[]; price: number; paid: number; deposit: number; address: string; business: string; pricePending?: boolean; timeUnknown?: boolean };
 export type MessageReceipt = { appointmentId: string; kind: MessageKind; context: MessageContext; sentAt: string };
-export type Store = { version: 1; clients: Client[]; procedures: Procedure[]; appointments: Appointment[]; payments: Payment[]; expenses: Expense[]; availability: Record<string, string[]>; business: { name: string; professional: string; phone: string; address?: string }; messageTemplates?: import("./message-templates").MessageTemplates; messages?: MessageReceipt[] };
+export type Store = { version: 1; clients: Client[]; procedures: Procedure[]; appointments: Appointment[]; payments: Payment[]; expenses: Expense[]; availability: Record<string, string[]>; business: { name: string; professional: string; phone: string; address?: string }; messageTemplates?: import("./message-templates").MessageTemplates; messages?: MessageReceipt[]; refunds?: Refund[]; returnMessages?: ReturnReceipt[]; retention?: { inactiveAfterDays: number } };
 
 export const money = (value: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value / 100);
 export const appointmentPrice = (a: Appointment) => a.pricePending ? "Valor a definir" : money(a.price);

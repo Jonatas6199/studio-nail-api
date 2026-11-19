@@ -208,3 +208,85 @@ test('message templates persist per owner with revision control and reject unkno
  await assert.rejects(apply(command,randomUUID(),w.revision-1),/STALE_REVISION/);await as(owner);
  data=await apply({type:'business.save',business:{name:'Nome atualizado',professional:'Teste',phone:''}});assert.deepEqual(data.messageTemplates,command.templates);
 });
+
+test('completion and partial payment commit together, roll back invalid amounts and survive retries',async()=>{
+ const a={...base(),id:randomUUID(),date:'2020-05-10',price:10000};
+ await apply({type:'appointment.save',appointment:a,payment:{id:randomUUID(),appointmentId:a.id,amount:3000,date:a.date,method:'Pix',kind:'deposit'}});
+ const payment={id:randomUUID(),appointmentId:a.id,amount:7001,date:a.date,method:'Pix',kind:'balance'};
+ await assert.rejects(apply({type:'appointment.complete',id:a.id,payment}),/PAYMENT_EXCEEDS_TOTAL/);
+ let w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;
+ assert.equal(w.appointments.find(x=>x.id===a.id).status,'scheduled');assert.equal(w.payments.filter(p=>p.appointmentId===a.id).length,1);
+ const command={type:'appointment.complete',id:a.id,payment:{...payment,amount:2000}},key=randomUUID(),expected=revision;
+ w=await apply(command,key);w=await apply(command,key,expected);
+ assert.equal(w.appointments.find(x=>x.id===a.id).status,'completed');assert.equal(w.payments.filter(p=>p.appointmentId===a.id).reduce((n,p)=>n+p.amount,0),5000);
+ await assert.rejects(apply({...command,payment:{...command.payment,id:randomUUID()}}),/ALREADY_COMPLETED/);
+ const undefinedPrice={...base(),id:randomUUID(),date:'2020-05-11',price:0,pricePending:true};await apply({type:'appointment.save',appointment:undefinedPrice});
+ await assert.rejects(apply({type:'appointment.complete',id:undefinedPrice.id,payment:{...payment,id:randomUUID(),appointmentId:undefinedPrice.id,amount:1}}),/INVALID_PAYMENT/);
+ w=await apply({type:'appointment.complete',id:undefinedPrice.id});assert.equal(w.appointments.find(x=>x.id===undefinedPrice.id).status,'completed');
+});
+
+test('soft deletion requires the complete refund, preserves cash history, releases the slot and blocks further mutations',async()=>{
+ const a={...base(),id:randomUUID(),date:'2020-06-10'},payment={id:randomUUID(),appointmentId:null,amount:4000,date:'2020-06-10',method:'Pix',kind:'deposit'};payment.appointmentId=a.id;
+ await apply({type:'appointment.save',appointment:a,payment});
+ await assert.rejects(apply({type:'appointment.delete',id:a.id}),/REFUND_REQUIRED/);
+ const refund={id:randomUUID(),appointmentId:a.id,date:'2020-06-09',method:'Dinheiro'};
+ await assert.rejects(apply({type:'appointment.delete',id:a.id,refund}),/INVALID_REFUND_DATE/);
+ const command={type:'appointment.delete',id:a.id,refund:{...refund,date:'2020-06-11'}},key=randomUUID(),expected=revision;
+ let w=await apply(command,key);w=await apply(command,key,expected);
+ assert.equal(w.appointments.some(x=>x.id===a.id),false);assert.equal(w.payments.find(p=>p.id===payment.id).amount,4000);assert.equal(w.payments.find(p=>p.id===payment.id).deletedAppointment,true);
+ assert.equal(w.refunds.filter(r=>r.appointmentId===a.id).length,1);assert.equal(w.refunds.find(r=>r.appointmentId===a.id).amount,4000);
+ await assert.rejects(apply({type:'appointment.save',appointment:a}),/DELETED_APPOINTMENT/);
+ await assert.rejects(apply({type:'appointment.status',id:a.id,status:'scheduled'}),/DELETED_APPOINTMENT/);
+ await assert.rejects(apply({type:'payment.update',payment:{id:payment.id,amount:0,date:a.date,method:'Pix'}}),/DELETED_APPOINTMENT/);
+ await apply({type:'appointment.save',appointment:{...a,id:randomUUID()}});
+ await as(other);await assert.rejects(apply(command,randomUUID(),0),/INVALID_APPOINTMENT/);assert.equal((await db.query('select * from public.nail_refunds')).rows.length,0);await as(owner);
+ await assert.rejects(db.query('select public.nail_delete_appointment($1,$2,null)',[owner,a.id]),/permission denied/);
+});
+
+test('client deletion verifies the displayed future appointments and rolls back the whole deletion if a refund is missing',async()=>{
+ const c=randomUUID();await apply({type:'client.save',client:{id:c,name:'Cliente para excluir',phone:'',notes:'',color:'sand'}});
+ const past={...base(),clientId:c,id:randomUUID(),date:'2020-07-01'},future={...base(),clientId:c,id:randomUUID(),date:'2099-07-01'},free={...base(),clientId:c,id:randomUUID(),date:'2099-07-02'};
+ await apply({type:'appointment.save',appointment:past});await apply({type:'appointment.complete',id:past.id});
+ await apply({type:'appointment.save',appointment:future,payment:{id:randomUUID(),appointmentId:future.id,amount:5000,date:'2020-07-01',method:'Pix',kind:'deposit'}});
+ await apply({type:'appointment.save',appointment:free});
+ await assert.rejects(apply({type:'client.delete',id:c,appointmentIds:[future.id],refunds:[]}),/STALE_DELETE_PLAN/);
+ await assert.rejects(apply({type:'client.delete',id:c,appointmentIds:[future.id,free.id],refunds:[]}),/REFUND_REQUIRED/);
+ let w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;
+ assert.ok(w.appointments.some(a=>a.id===free.id));assert.equal(w.clients.find(x=>x.id===c).deletedAt,undefined);
+ w=await apply({type:'client.delete',id:c,appointmentIds:[future.id,free.id],refunds:[{id:randomUUID(),appointmentId:future.id,date:'2020-07-02',method:'Pix'}]});
+ assert.ok(w.clients.find(x=>x.id===c).deletedAt);assert.ok(w.appointments.some(a=>a.id===past.id));assert.equal(w.appointments.some(a=>a.id===future.id||a.id===free.id),false);
+ assert.equal(w.refunds.find(r=>r.appointmentId===future.id).amount,5000);
+ await assert.rejects(apply({type:'client.save',client:{id:c,name:'Reativar',phone:'',notes:'',color:'sand'}}),/DELETED_CLIENT/);
+ await assert.rejects(apply({type:'appointment.save',appointment:{...free,id:randomUUID()}}),/DELETED_CLIENT/);
+});
+
+test('return messages validate the latest completed visit and contact while keeping a stable manual receipt',async()=>{
+ const c=randomUUID();await apply({type:'client.save',client:{id:c,name:'Cliente de retorno',phone:'11999999999',notes:'',color:'sand'}});
+ const first={...base(),id:randomUUID(),clientId:c,date:'2020-08-01'},last={...base(),id:randomUUID(),clientId:c,date:'2020-08-25'};
+ await apply({type:'appointment.save',appointment:first});await apply({type:'appointment.complete',id:first.id});await apply({type:'appointment.save',appointment:last});let w=await apply({type:'appointment.complete',id:last.id});
+ const a=w.appointments.find(x=>x.id===last.id),context={client:'Cliente de retorno',phone:'11999999999',date:a.date,procedures:a.procedures.map(p=>p.name),business:w.business.name};
+ await assert.rejects(apply({type:'return.sent',clientId:c,appointmentId:first.id,context,sent:true}),/MESSAGE_CHANGED/);
+ await assert.rejects(apply({type:'return.sent',clientId:c,appointmentId:last.id,context:{...context,client:'Outro nome'},sent:true}),/MESSAGE_CHANGED/);
+ const command={type:'return.sent',clientId:c,appointmentId:last.id,context,sent:true},key=randomUUID(),expected=revision;w=await apply(command,key);w=await apply(command,key,expected);
+ assert.equal(w.returnMessages.filter(m=>m.clientId===c).length,1);assert.equal(w.messages.some(m=>m.kind==='return'),false);
+ await as(other);await assert.rejects(apply(command,randomUUID(),0),/DELETED_CLIENT/);await as(owner);
+});
+
+test('follow-up settings and the third template remain isolated and survive older two-template saves',async()=>{
+ let w=await apply({type:'retention.settings',inactiveAfterDays:26});assert.equal(w.retention.inactiveAfterDays,26);
+ await assert.rejects(apply({type:'retention.settings',inactiveAfterDays:0}),/INVALID_COMMAND/);
+ w=await apply({type:'messages.templates',templates:{confirmation:'Oi {cliente}',reminder:'Até {data}',return:'{cliente}, {ultimo_procedimento} em {data_ultimo_atendimento}: {dias_sem_atendimento} dias.'}});
+ const template=w.messageTemplates.return;w=await apply({type:'messages.templates',templates:{confirmation:'Olá {cliente}',reminder:'Até {data}'}});assert.equal(w.messageTemplates.return,template);
+ await assert.rejects(apply({type:'messages.templates',templates:{confirmation:'Oi {cliente}',reminder:'Até {data}',return:'{senha}'}}),/INVALID_TEMPLATE/);
+ await as(other);const data=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;assert.equal(data.returnMessages.length,0);assert.equal(data.refunds.length,0);await as(owner);
+ await db.exec('reset role; set role nail_push_worker');await assert.rejects(db.query('select * from public.nail_refunds'),/permission denied/);await as(owner);
+});
+
+test('the phone reminder worker skips deleted appointments while keeping active reminders',async()=>{
+ const removed={...base(),id:randomUUID(),date:'2099-12-15',time:'09:00'},active={...base(),id:randomUUID(),date:'2099-12-15',time:'13:00'};
+ await apply({type:'appointment.save',appointment:removed});await apply({type:'appointment.save',appointment:active});await apply({type:'appointment.delete',id:removed.id});
+ await db.query("select public.nail_push_subscription('save',$1::jsonb)",[JSON.stringify({...subscription,endpoint:'https://web.push.apple.com/deletion-test'})]);
+ await db.exec("reset role; update public.nail_push_subscriptions set retry_after=now()-interval '1 minute'; set role nail_push_worker");
+ const jobs=(await db.query("select public.nail_claim_push(20,'2099-12-14T12:00:00Z') as jobs")).rows[0].jobs;
+ assert.ok(jobs.some(job=>job.items.some(item=>item.appointmentId===active.id)));assert.equal(jobs.some(job=>job.items.some(item=>item.appointmentId===removed.id)),false);await as(owner);
+});

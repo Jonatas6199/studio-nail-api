@@ -49,7 +49,7 @@ try {
     console.log("Conta autorizada vinculada ao ateliê, sem importar dados de exemplo.");
   } else if (action === "verify") {
     const rows = await client.query("select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'nail_%' order by tablename");
-    const protectedTables = rows.rows.length === 11 && rows.rows.every(r => r.rowsecurity);
+    const protectedTables = rows.rows.length === 12 && rows.rows.every(r => r.rowsecurity);
     if (!protectedTables) throw new Error("As tabelas não passaram na verificação de RLS.");
     const account = await client.query("select a.owner_id from public.nail_accounts a join auth.users u on u.id=a.owner_id where lower(u.email)=lower($1) and a.active", [process.env.SUPABASE_OWNER_EMAIL]);
     if (account.rowCount !== 1) throw new Error("A conta autorizada não foi vinculada.");
@@ -63,6 +63,20 @@ try {
     const saved = (await client.query("select public.nail_apply_command($1,$2,$3::jsonb) as workspace", [receipt, before, JSON.stringify(command)])).rows[0].workspace;
     const repeated = (await client.query("select public.nail_apply_command($1,$2,$3::jsonb) as workspace", [receipt, before, JSON.stringify(command)])).rows[0].workspace;
     if (saved.revision !== before + 1 || repeated.data.expenses.filter(e => e.id === expenseId).length !== 1) throw new Error("Falha no controle de versão ou repetição.");
+    let checkRevision = saved.revision;
+    const perform = async command => {
+      const result = (await client.query("select public.nail_apply_command($1,$2,$3::jsonb) as workspace", [randomUUID(), checkRevision, JSON.stringify(command)])).rows[0].workspace;
+      checkRevision = result.revision; return result.data;
+    };
+    const checkClient = randomUUID(), checkProcedure = randomUUID(), checkAppointment = randomUUID();
+    await perform({ type: "client.save", client: { id: checkClient, name: "Verificação temporária (revertida)", phone: "", notes: "", color: "sand" } });
+    await perform({ type: "procedure.save", procedure: { id: checkProcedure, name: "Verificação temporária", description: "", price: 10000, duration: 60, active: true } });
+    await perform({ type: "appointment.save", appointment: { id: checkAppointment, clientId: checkClient, date: "2020-01-02", time: "03:00", duration: 60, price: 10000, notes: "", status: "scheduled", procedures: [{ id: checkProcedure, name: "Verificação temporária", price: 10000, duration: 60 }] }, payment: { id: randomUUID(), appointmentId: checkAppointment, amount: 3000, date: "2020-01-02", method: "Pix", kind: "deposit" } });
+    const completed = await perform({ type: "appointment.complete", id: checkAppointment, payment: { id: randomUUID(), appointmentId: checkAppointment, amount: 2000, date: "2020-01-02", method: "Pix", kind: "balance" } });
+    if (completed.appointments.find(a => a.id === checkAppointment)?.status !== "completed") throw new Error("A conclusão temporária falhou.");
+    const deleted = await perform({ type: "appointment.delete", id: checkAppointment, refund: { id: randomUUID(), appointmentId: checkAppointment, date: "2020-01-03", method: "Pix" } });
+    if (deleted.appointments.some(a => a.id === checkAppointment) || deleted.refunds.find(r => r.appointmentId === checkAppointment)?.amount !== 5000) throw new Error("A devolução temporária não conferiu.");
+    await perform({ type: "client.delete", id: checkClient, appointmentIds: [], refunds: [] });
     await client.query("savepoint foreign_account");
     await client.query("select set_config('request.jwt.claim.sub',$1,true)", [randomUUID()]);
     let denied = false;
@@ -70,7 +84,7 @@ try {
     await client.query("rollback to savepoint foreign_account");
     if (!denied) throw new Error("Uma conta não autorizada conseguiu acessar o ateliê.");
     await client.query("rollback");
-    console.log(JSON.stringify({ protectedTables: 11, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true }));
+    console.log(JSON.stringify({ protectedTables: 12, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true }));
   } else throw new Error("Ação desconhecida.");
 } catch (error) {
   try { await client.query("rollback"); } catch {}

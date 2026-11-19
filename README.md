@@ -69,7 +69,7 @@ npm run build
 node scripts/check-public-access.mjs
 ```
 
-Há 31 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as onze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
+Há 44 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as doze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
 
 O fluxo de envio de e-mail de recuperação está implementado, mas o recebimento real da mensagem depende das URLs permitidas e do serviço de e-mail configurado no Supabase. Nenhum e-mail de teste foi enviado automaticamente.
 
@@ -98,3 +98,17 @@ O botão Cancelar agendamento pede confirmação e preserva os recebimentos. O l
 A agenda oferece dia, semana e mês, criação em espaços vazios, exclusão de um início livre, ordenação cronológica única, destaques com nomes dos atendimentos conflitantes e pequenos cartões de intervalo. No Financeiro, o resumo mensal em ordem crescente conta atendimentos concluídos pela data do atendimento e recebimentos pela data do pagamento, incluindo sinais, com total histórico e filtro por ano. Os modelos do WhatsApp ficam na tela Mensagens. A migração `202611150007_calendar_messages.sql` salva os modelos por conta e passa a preparar os avisos às 09h de Brasília, um dia antes.
 
 A visão semanal usa intervalos azuis compactos com apenas a duração e botões baixos de agendamento. A agenda mantém sua contagem junto ao título. Previsões, recebimentos e histórico mensal ficam no Financeiro, sem duplicar o indicador de recebimentos. Os indicadores seguem o período de datas selecionado; o resumo mensal possui seu próprio filtro de ano e total histórico.
+
+## Acompanhamento de clientes e exclusões
+
+Clientes mostra retornos a combinar a partir de 15 dias do último atendimento concluído, sem próximo agendamento. Um retorno futuro remove o aviso independentemente de sua data. A lista de ausência começa após 26 dias (27º dia), com prazo configurável. As mesmas listas aparecem no sino, e o ranking usa apenas atendimentos concluídos de clientes ativas. Esses novos avisos ficam no sistema; os avisos no celular continuam sendo os lembretes dos atendimentos.
+
+A ficha mostra intervalos reais entre atendimentos concluídos: até 21 dias em verde, 22–25 em amarelo e 26 ou mais em vermelho. Ao criar ou editar um agendamento, os atendimentos vizinhos da mesma cliente geram um aviso não bloqueante quando o intervalo é menor que 20 dias, considerando qualquer procedimento.
+
+Mensagens tem um terceiro modelo de convite de retorno. O envio segue manual pelo WhatsApp, com cópia e marcação “Já enviei”. A marcação se refere ao último atendimento concluído e não é desfeita apenas pela passagem dos dias.
+
+O botão Concluir e a opção Concluído abrem o mesmo fluxo: pagamento total, parcial ou posterior. Conclusão e eventual pagamento são gravados na mesma transação, com controle de revisão e de repetição.
+
+Excluir agendamento faz exclusão lógica: sai da agenda, da ficha, das contagens e dos lembretes. Se houver dinheiro recebido, é necessário confirmar a devolução manual integral, com data entre o último recebimento e hoje e sua forma. A entrada original é preservada, a devolução entra na sua própria data no Financeiro, e o saldo desconta despesas e devoluções. O Excel inclui uma aba Devoluções.
+
+Excluir uma cliente oculta o cadastro e exige revisar seus agendamentos futuros e as respectivas devoluções. Os agendamentos passados e os movimentos financeiros são preservados. A operação inteira é revertida se uma devolução faltar ou a lista de agendamentos tiver mudado. A migração adicional é `202611180008_client_followup.sql`.

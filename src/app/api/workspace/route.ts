@@ -28,6 +28,13 @@ export async function POST(request: Request) {
     const { data, error } = await supabase.rpc("nail_apply_command", { p_request_id: requestId, p_revision: revision, p_command: command });
     if (error) {
       const messages: Record<string, [string, number]> = {
+        STALE_DELETE_PLAN: ["Os agendamentos desta cliente mudaram. Atualizamos os dados; revise a exclusão novamente.", 409],
+        DELETED_CLIENT: ["Esta cliente foi excluída. Atualize a lista antes de continuar.", 409],
+        DELETED_APPOINTMENT: ["Este agendamento foi excluído. Atualize a agenda.", 409],
+        ALREADY_COMPLETED: ["Este atendimento já foi concluído. Atualize a ficha.", 409],
+        REFUND_REQUIRED: ["Confirme a devolução de todo o valor recebido e informe data e forma.", 422],
+        INVALID_REFUND: ["Confira os dados das devoluções antes de excluir.", 422],
+        INVALID_REFUND_DATE: ["A devolução deve ocorrer entre o último recebimento e hoje.", 422],
         STALE_REVISION: ["Seus dados mudaram em outra tela. Atualizamos a agenda; confira e salve novamente.", 409],
         OVERLAP: ["Este horário conflita com outro atendimento. Edite o agendamento e confirme a sobreposição.", 422],
         INVALID_PAYMENT: ["Este recebimento não foi encontrado. Atualize o atendimento.", 422],

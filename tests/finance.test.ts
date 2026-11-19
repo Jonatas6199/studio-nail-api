@@ -26,9 +26,9 @@ test('forecasts follow appointment dates while receipts follow payment dates wit
     { id: 'older-expense', description: 'Insumos', amount: 9900, date: '2026-10-15', category: 'Insumos', method: 'Pix' },
   ];
   assert.deepEqual(financeTotals(store, '2026-11-01', '2026-11-30'), {
-    expected: 15000, received: 17000, spent: 2500, pending: 7000, undefinedPrices: 1,
+    expected: 15000, received: 17000, refunded: 0, spent: 2500, pending: 7000, undefinedPrices: 1,
   });
   assert.deepEqual(financeTotals(store, '2026-12-01', '2026-12-31'), {
-    expected: 20000, received: 0, spent: 0, pending: 13000, undefinedPrices: 0,
+    expected: 20000, received: 0, refunded: 0, spent: 0, pending: 13000, undefinedPrices: 0,
   });
 });

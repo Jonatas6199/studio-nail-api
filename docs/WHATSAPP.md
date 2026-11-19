@@ -35,3 +35,5 @@ As migrações 002 e 003 são adicionais e preservam os cadastros existentes. Os
 ## Modelos personalizados
 
 Em Mensagens, edite separadamente os textos de confirmação e lembrete. Os botões inserem nome, data, horário, procedimentos, endereço, valor, sinal, saldo, resumo dos pagamentos e nome do ateliê. A prévia usa dados fictícios. Salvar não envia mensagens; cada abertura do WhatsApp continua exigindo a revisão e o envio manual.
+
+O modelo Retorno usa nome da cliente, último procedimento, data do último atendimento concluído e dias sem atendimento. A marcação de envio é manual e permanece válida enquanto os dados desse atendimento e da cliente não mudarem. Clientes excluídas e agendamentos excluídos ficam fora dos novos alertas.

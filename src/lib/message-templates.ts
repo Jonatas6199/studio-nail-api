@@ -1,11 +1,15 @@
-import type { MessageContext, MessageKind } from "./model";
-export type MessageTemplates = Record<MessageKind,string>;
+import type { MessageContext, MessageKind, ReturnContext } from "./model";
+export type TemplateKind = MessageKind | "return";
+export type MessageTemplates = Record<TemplateKind,string>;
 export const TEMPLATE_FIELDS=["cliente","data","horario","procedimentos","endereco","valor","sinal","saldo","pagamento","atelie"] as const;
+export const RETURN_FIELDS=["cliente","ultimo_procedimento","data_ultimo_atendimento","dias_sem_atendimento","atelie"] as const;
 export const DEFAULT_TEMPLATES:MessageTemplates={
   confirmation:"Olá, {cliente}!\n\nAgendamento confirmado para o dia {data} às {horario} horas.\n\nProcedimento(s): {procedimentos}\nEndereço: {endereco}\nValor do atendimento: {valor}\n{pagamento}\n\nTe espero! ✨\n{atelie}",
   reminder:"Olá, {cliente}!\n\nPassando para lembrar do seu agendamento no dia {data} às {horario} horas.\n\nProcedimento(s): {procedimentos}\nEndereço: {endereco}\nValor do atendimento: {valor}\n{pagamento}\n\nTe espero! Se precisar de algo, me avise. ✨\n{atelie}",
+  return:"Olá, {cliente}! Tudo bem?\n\nSeu último atendimento de {ultimo_procedimento} foi em {data_ultimo_atendimento}, há {dias_sem_atendimento} dias.\n\nVamos combinar seu próximo horário? Me avise para encontrarmos um dia para você. ✨\n{atelie}",
 };
-export function validTemplate(text:string){return !!text.trim()&&text.length<=2000&&[...text.matchAll(/\{([^{}]*)\}/g)].every(m=>(TEMPLATE_FIELDS as readonly string[]).includes(m[1]))&&!text.replace(/\{[^{}]*\}/g,"").match(/[{}]/);}
+export function validTemplate(text:string,fields:readonly string[]=TEMPLATE_FIELDS){return !!text.trim()&&text.length<=2000&&[...text.matchAll(/\{([^{}]*)\}/g)].every(m=>fields.includes(m[1]))&&!text.replace(/\{[^{}]*\}/g,"").match(/[{}]/);}
+export function renderReturnMessage(c:ReturnContext,days:number,template:string){const values:Record<string,string>={cliente:c.client,ultimo_procedimento:c.procedures.join(" + "),data_ultimo_atendimento:c.date.split("-").reverse().join("/"),dias_sem_atendimento:String(days),atelie:c.business};return template.replace(/\{([^{}]*)\}/g,(_,key:string)=>values[key]??`{${key}}`);}
 const amount=(cents:number)=>`R$ ${(cents/100).toFixed(2).replace(".",",")}`;
 export function renderMessage(c:MessageContext,template:string){
  const payment:string[]=[];

@@ -868,3 +868,53 @@ a.button { text-decoration:none; }
 @media(max-width:1000px) { .finance-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:650px) { .finance-stats .stat > strong { font-size:23px; } .schedule-panel>.panel-heading { gap:10px; } .agenda-count { font-size:10px; } }
 @media(pointer:coarse) { .calendar-add,.week-blank,.appointment-gap.compact { min-height:44px; } }
+
+/* Client follow-up and appointment lifecycle. */
+.care-panels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin-top:26px; }
+.care-section { padding:24px; min-width:0; }
+.care-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.care-heading h2 { font-size:17px; }
+.care-section>p { margin:10px 0 20px; color:var(--muted); font-size:12px; line-height:1.7; }
+.care-list { display:grid; gap:12px; }
+.care-row { border-top:1px solid var(--line); padding-top:14px; }
+.care-client { display:flex; align-items:center; gap:10px; width:100%; text-align:left; }
+.care-client>span:nth-child(2) { flex:1; min-width:0; }
+.care-client strong { display:block; font-size:13px; overflow-wrap:anywhere; }
+.care-client small { display:block; font-size:11px; line-height:1.6; color:var(--muted); margin-top:4px; }
+.care-row>.button { margin-top:12px; }
+.care-empty { color:var(--muted); font-size:12px; line-height:1.7; padding:12px 0; }
+.compact-care { grid-template-columns:1fr; margin-top:24px; gap:0; }
+.compact-care .care-section { padding:22px 0; border-top:1px solid var(--line); }
+.alert-section-title { margin-bottom:16px; }
+.frequency-panel { margin-top:26px; }
+.frequency-panel .panel-heading { gap:20px; flex-wrap:wrap; }
+.frequency-panel .panel-heading label { width:175px; }
+.frequency-list { padding:0 24px 14px; }
+.frequency-list>button { display:flex; align-items:center; gap:13px; width:100%; text-align:left; padding:16px 0; border-top:1px solid var(--line); }
+.frequency-list>button>span:nth-child(2) { flex:1; min-width:0; }
+.frequency-list strong { display:block; font-size:13px; overflow-wrap:anywhere; }
+.frequency-list small { display:block; margin-top:4px; font-size:11px; color:var(--muted); }
+.ranking-position { width:22px; color:var(--accent); font-family:var(--serif); font-size:20px; }
+.client-profile-link { display:flex; align-items:center; gap:5px; text-align:left; color:var(--accent-dark); font-weight:500; }
+.client-profile-link:hover { text-decoration:underline; }
+.visit-interval { display:flex; align-items:center; gap:12px; margin:4px 0 12px; font-size:12px; }
+.visit-interval i { flex:1; height:1px; background:currentColor; opacity:.3; }
+.visit-interval span { border-radius:20px; padding:5px 13px; }
+.visit-interval.green { color:#51774c; } .visit-interval.green span { background:#edf4e9; }
+.visit-interval.yellow { color:#9b761f; } .visit-interval.yellow span { background:#fbf1d5; }
+.visit-interval.red { color:#ac5948; } .visit-interval.red span { background:#faeae4; }
+.danger-zone { margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
+.danger-zone .button { color:#a75d49; }
+.interval-warning { padding:12px; }
+.delete-records>p { line-height:1.7; font-size:13px; }
+.delete-records .warning-box { display:block; }
+.delete-appointment-list { display:grid; gap:12px; }
+.delete-appointment-list>div { padding:12px 0; border-bottom:1px solid var(--line); }
+.delete-appointment-list small { display:block; color:var(--muted); margin-top:5px; }
+.refund-fields { border:1px solid var(--line); border-radius:8px; padding:14px; min-width:0; }
+.refund-fields legend { font-size:12px; padding:0 5px; }
+.completion-flow>.info-box { margin-bottom:18px; }
+.completion-flow .form-footer,.appointment-details .form-footer { flex-wrap:wrap; }
+.template-tabs { flex-wrap:wrap; }
+@media(max-width:1000px) { .care-panels { grid-template-columns:1fr; } }
+@media(max-width:650px) { .care-section { padding:20px; } .care-client .avatar { width:30px; height:30px; flex-shrink:0; } .care-client strong { font-size:13px; } .care-row>.button { width:100%; min-height:44px; } .frequency-list { padding:0 18px 12px; } .frequency-list>button { flex-wrap:wrap; gap:10px; } .frequency-list .subtle-badge { font-size:10px; } .visit-timeline small { font-size:10px; line-height:1.7; } .client-profile-link { min-height:36px; } .refund-fields { padding:12px; } }
