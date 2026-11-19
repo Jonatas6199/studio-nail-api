@@ -6,7 +6,7 @@ Login real por e-mail e senha, sessão protegida, persistência no Supabase e pu
 
 Aplicação publicada: https://studio-nail-api-production.up.railway.app
 
-A integração com o Google Agenda foi adiada a pedido da usuária e permanece inativa. As credenciais cadastradas no Railway não iniciam nenhuma sincronização sozinhas.
+A integração atual importa compromissos pessoais do Google Agenda, somente para leitura, após a usuária conectar a conta e selecionar os calendários. A sincronização de atendimentos nos dois sentidos permanece fora desta etapa.
 
 ## Executar
 
@@ -35,7 +35,7 @@ A senha é definida pela própria profissional no Supabase; não fica em código
 - Exportação real `.xlsx`, com seis abas e todos os dados da conta.
 - Login, saída da conta e fluxos de recuperação/redefinição de senha.
 
-Na conta real, os dados não são guardados em `localStorage`. Ela começa vazia, sem importar os exemplos da etapa 1. Os cadastros só aparecem como salvos depois da confirmação do Supabase. Em caso de alteração concorrente, o formulário é fechado e os dados atuais são carregados para evitar uma sobrescrita silenciosa. Formulários abertos não recebem atualizações automáticas por cima do rascunho.
+Na conta real, os dados não são guardados em `localStorage`. Ela começa vazia, sem importar os exemplos da etapa 1. Os cadastros só aparecem como salvos depois da confirmação do Supabase. Em caso de revisão desatualizada, os dados atuais são carregados e o formulário é preservado para revisão e nova tentativa; conflitos que invalidam a operação continuam exigindo reabertura. Formulários abertos não recebem atualizações automáticas por cima do rascunho.
 
 Valores financeiros usam centavos inteiros; datas e horários da agenda seguem Brasília.
 
@@ -54,7 +54,7 @@ Os scripts verificam o certificado do Supabase. A migração cria somente tabela
 
 ## Segurança e gravações
 
-O acesso é conferido no servidor e no banco. As oito tabelas novas têm RLS. As tabelas do aplicativo não aceitam gravações diretas de clientes autenticados; as funções de banco autorizam a conta e executam transações completas.
+O acesso é conferido no servidor e no banco. As treze tabelas públicas do aplicativo têm RLS. As tabelas do aplicativo não aceitam gravações diretas de clientes autenticados; as funções de banco autorizam a conta e executam transações completas.
 
 Cada alteração usa uma revisão esperada e um identificador de operação. O banco bloqueia alterações concorrentes, sobrepagamentos, referências entre contas e repetições de uma mesma operação. O histórico dos procedimentos é copiado pelo banco, e não confiado ao navegador.
 
@@ -69,7 +69,7 @@ npm run build
 node scripts/check-public-access.mjs
 ```
 
-Há 44 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as doze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
+Há 67 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as treze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
 
 O fluxo de envio de e-mail de recuperação está implementado, mas o recebimento real da mensagem depende das URLs permitidas e do serviço de e-mail configurado no Supabase. Nenhum e-mail de teste foi enviado automaticamente.
 
@@ -87,7 +87,7 @@ Para uma próxima etapa, após nova autorização: Google Agenda nos dois sentid
 
 ## WhatsApp e lembretes
 
-Confirmações e lembretes com prévia editável e abertura manual do WhatsApp, endereço do ateliê, sinal e saldo. Pendências na agenda a partir das 09h, um dia antes, com marcação manual de envio. Notificações opcionais no iPhone após instalar na Tela de Início e permitir os avisos. Consulte [docs/WHATSAPP.md](docs/WHATSAPP.md) para uso, operação e limites. Não usa API paga de mensagens.
+Confirmações e lembretes com prévia editável e abertura manual do WhatsApp, endereço do ateliê, sinal e saldo. Pendências na agenda a partir das 07h por padrão, com horário configurável, um dia antes, com marcação manual de envio. Notificações opcionais no iPhone após instalar na Tela de Início e permitir os avisos. Consulte [docs/WHATSAPP.md](docs/WHATSAPP.md) para uso, operação e limites. Não usa API paga de mensagens.
 
 ## Cancelamento, correções e histórico importado
 
@@ -136,3 +136,22 @@ A conclusão sempre mostra uma revisão, inclusive quando o procedimento já est
 Os recebimentos liquidam primeiro o procedimento e depois o adicional. A discriminação é recalculada após correções, aparece nos recebimentos e no Financeiro e é exportada para Excel. Devoluções de exclusões abrangem o total recebido, incluindo adicionais. A migração é `202611190011_lifecycle_messages.sql`.
 
 Nos dois tipos de retorno, Já enviei arquiva somente o aviso correspondente. Arquivadas permite ver a mensagem ou desarquivar; as fichas continuam ativas. Apenas avisos válidos para o contexto atual são arquivados: um novo último atendimento, mudanças de contato ou de próximo horário podem gerar uma nova pendência. O sino conta somente pendências e os lembretes dos agendamentos.
+
+
+## Compromissos pessoais, sinais e atualização entre dispositivos
+
+A migração `202611190012_personal_calendar.sql` adiciona compromissos pessoais manuais e importados, horário de notificação por conta (padrão 07:00, um dia antes) e leitura leve de revisão. Os compromissos aparecem em laranja nas três visões e participam dos avisos de sobreposição no navegador e no banco. Períodos ocupados não são oferecidos como horários livres nem como intervalos livres. Compromissos de dia inteiro usam término exclusivo e podem abranger mais de um dia.
+
+Configurações > Compromissos do Google oferece conexão OAuth com PKCE, estado cifrado vinculado à conta e escolha de até dez calendários. Use o cliente Web e a URI `https://studio-nail-api-production.up.railway.app/api/google/callback`. Variáveis privadas necessárias: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Ative a Google Calendar API e inclua a conta como usuária de teste se o consentimento estiver em teste. Os escopos são `calendar.events.readonly` e `calendar.calendarlist.readonly`. Não há publicação de compromissos manuais nem alteração de eventos no Google.
+
+A importação usa um retrato completo limitado aos últimos 365 dias e próximos 730 dias, expandindo recorrências, removendo importações que desaparecerem e preservando identificadores locais. Eventos cancelados e marcados como livres não bloqueiam a agenda. São importados somente título, horários, indicação de dia inteiro, nome do calendário e link do evento. A conferência ocorre a cada cinco minutos com o aplicativo visível, ao voltar à tela, antes de abrir um novo agendamento e pelo botão Atualizar compromissos. Uma trava por conta evita importações simultâneas; conferências manuais têm intervalo mínimo de dez segundos. Falhas preservam o último retrato e exibem aviso nas Configurações.
+
+Os tokens do Google são cifrados no servidor com AES-256-GCM e guardados em uma tabela privada. A troca do segredo OAuth exige reconectar. A sessão Supabase continua somente em cookies HttpOnly; nenhum token Supabase é exposto ao JavaScript. Desconectar remove somente a conexão e as cópias locais dos eventos Google.
+
+Novos sinais assumem a data do atendimento, inclusive na criação, recebimento parcial e conclusão; a data pode ser alterada. Correções de recebimentos existentes preservam a data já registrada. Para alinhar os sinais anteriores, `node scripts/align-deposits.mjs plan` mostra a contagem e impactos mensais; `apply` grava as datas antigas em auditoria privada e faz a correção transacional. O script recusa recebimentos cuja nova data seria posterior à devolução sem uma revisão explícita.
+
+Ao cancelar um atendimento com horário conhecido, seu início retorna à disponibilidade, sem duplicar outros inícios. A agenda continua ocultando esse horário livre se outro atendimento ou compromisso pessoal ocupar o mesmo período.
+
+A atualização entre dispositivos usa SSE autenticado na própria aplicação Railway: envia somente o número da revisão, agrupando notificações próximas. As conexões são encerradas quando a aba fica oculta, renovadas a cada cinco minutos e limitadas a vinte por conta. A confirmação de revisão usa ETag/304, buscando a ficha completa apenas quando há mudança. Se o canal estiver indisponível, há conferência a cada minuto; em funcionamento, a conferência de segurança é a cada cinco minutos. Formulários abertos não são sobrescritos. Esse canal pressupõe a réplica única atual; antes de escalar para várias réplicas será necessário um canal compartilhado.
+
+O seletor de datas dos formulários de atendimento usa DayPicker em português, com digitação e navegação de mês/ano em Android e computadores. O iPhone/iPad mantém o seletor nativo. Os compromissos pessoais reutilizam o componente.

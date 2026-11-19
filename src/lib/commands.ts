@@ -25,6 +25,9 @@ const refund = z.object({ id, appointmentId: id, date, method: z.enum(METHODS as
 const returnContext = z.object({ client: name(100), phone: text(24), date, procedures: z.array(name(100)).min(1).max(20), business: name(80) }).strict();
 const intervalContext = returnContext.extend({ lastAppointmentId: id, nextDate: date, nextTime: time, nextTimeUnknown: z.boolean(), nextProcedures: z.array(name(100)).min(1).max(20), intervalDays: z.number().int().min(2).max(3652058) }).strict();
 export const commandSchema = z.discriminatedUnion("type", [
+  z.object({type:z.literal("notifications.settings"),time}).strict(),
+  z.object({type:z.literal("personal.save"),event:z.object({id,title:name(120),start:z.iso.datetime({offset:true}),end:z.iso.datetime({offset:true}),allDay:z.boolean()}).strict().refine(e=>Date.parse(e.end)>Date.parse(e.start),"O término precisa ser posterior ao início.")}).strict(),
+  z.object({type:z.literal("personal.delete"),id}).strict(),
   z.object({ type: z.literal("messages.templates"), templates: z.object({ confirmation: template, reminder: template, return: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, RETURN_FIELDS)).optional(), longInterval: z.string().trim().min(1).max(2000).refine(value => validTemplate(value, INTERVAL_FIELDS)).optional(), aftercare: template.optional(), cancellation: template.optional() }).strict() }).strict(),
   z.object({ type: z.literal("retention.settings"), inactiveAfterDays: z.number().int().min(1).max(365), longIntervalDays: z.number().int().min(1).max(365).optional() }).strict(),
   z.object({ type: z.literal("appointment.complete"), id, payment: payment.optional(), additional: z.object({amount:cents,description:text(200)}).strict().optional(), overlapConfirmed: z.boolean().optional() }).strict(),

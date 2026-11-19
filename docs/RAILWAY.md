@@ -19,7 +19,7 @@ URL: https://studio-nail-api-production.up.railway.app
 
 `APP_URL` deve ser a URL HTTPS exata acima. O certificado público do Supabase está incluído na imagem. A senha administrativa do banco e `.env.local` não são enviados ao repositório ou à imagem.
 
-As variáveis `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` foram cadastradas pela usuária. Não há conexão ativa com Google nem rotas de sincronização nesta publicação. Retomar essa parte apenas quando solicitado.
+As variáveis `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` foram cadastradas pela usuária. As rotas `/api/google` conectam e importam calendários pessoais somente para leitura, após autorização na interface. O cliente Web precisa autorizar a URI `https://studio-nail-api-production.up.railway.app/api/google/callback`. Ative a Google Calendar API no mesmo projeto do cliente OAuth. As atualizações entre dispositivos usam SSE na réplica única existente, sem outro serviço pago.
 
 ## Construção e atualização
 

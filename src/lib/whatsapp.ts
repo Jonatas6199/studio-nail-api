@@ -40,5 +40,5 @@ export function saoPauloNow(now = new Date()) {
 }
 export function pendingReminders(store: Store, now = new Date()) {
   const current = saoPauloNow(now);
-  return store.appointments.filter(a => a.status === "scheduled" && !a.timeUnknown && `${a.date}T${a.time}` >= `${current.date}T${current.time}` && `${addDays(a.date, -1)}T09:00` <= `${current.date}T${current.time}` && !messageReceipt(store, a, "reminder")).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  return store.appointments.filter(a => a.status === "scheduled" && !a.timeUnknown && `${a.date}T${a.time}` >= `${current.date}T${current.time}` && `${addDays(a.date, -1)}T${store.notifications?.time??"07:00"}` <= `${current.date}T${current.time}` && !messageReceipt(store, a, "reminder")).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
 }

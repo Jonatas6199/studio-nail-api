@@ -14,8 +14,9 @@ function keyBytes(value: string): Uint8Array<ArrayBuffer> {
   const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
-export function PushSettings({ demo = false }: { demo?: boolean }) {
+export function PushSettings({ demo = false,time,onTime }: { demo?: boolean;time:string;onTime:(time:string)=>Promise<boolean> }) {
   const [mode, setMode] = useState<"loading" | "install" | "unsupported" | "ready" | "unavailable">("loading");
+  const [notificationTime,setNotificationTime]=useState(time);const [timeSaved,setTimeSaved]=useState(false);
   const [enabled, setEnabled] = useState(false); const [busy, setBusy] = useState(false);
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const [publicKey, setPublicKey] = useState(""); const [message, setMessage] = useState(""); const [error, setError] = useState("");
@@ -63,7 +64,7 @@ export function PushSettings({ demo = false }: { demo?: boolean }) {
     catch (e) { setError(e instanceof Error ? e.message : "Não foi possível enviar o teste."); }
     finally { setBusy(false); }
   }
-  return <section className="panel settings-card"><div className="settings-card-heading"><Bell size={22} strokeWidth={1.4} /><h2>Seus lembretes</h2>{enabled && <span className="subtle-badge"><Check size={12} />Ativados</span>}</div><p>Às 09h, um dia antes de cada atendimento, avisamos você para preparar o lembrete. Horário de Brasília.</p><p className="form-hint">O aviso é para você. As mensagens às clientes são sempre enviadas manualmente.</p>
+  return <section className="panel settings-card"><div className="settings-card-heading"><Bell size={22} strokeWidth={1.4} /><h2>Seus lembretes</h2>{enabled && <span className="subtle-badge"><Check size={12} />Ativados</span>}</div><p>Às {time}, um dia antes de cada atendimento, avisamos você para preparar o lembrete. Horário de Brasília.</p><form className="editor-form notification-time" onSubmit={async e=>{e.preventDefault();setBusy(true);setTimeSaved(false);try{if(await onTime(notificationTime))setTimeSaved(true);}finally{setBusy(false);}}}><label>Horário da notificação<input type="time" required value={notificationTime} onInput={e=>{setNotificationTime(e.currentTarget.value);setTimeSaved(false);}} onChange={e=>{setNotificationTime(e.target.value);setTimeSaved(false);}}/></label><Button type="submit" variant="secondary" icon={Check} disabled={busy}>{timeSaved?"Horário salvo":"Salvar horário"}</Button></form><p className="form-hint">O aviso é para você. As mensagens às clientes são sempre enviadas manualmente.</p>
     {mode === "install" && <div className="install-guide"><Smartphone size={22} /><strong>Receba também com o aplicativo fechado</strong><ol><li>Abra este endereço no Safari do iPhone.</li><li>Toque em Compartilhar e em Adicionar à Tela de Início.</li><li>Abra o Ateliê pelo ícone, entre na conta e volte a esta tela.</li><li>Toque em Ativar notificações e depois em Permitir.</li></ol><small>Disponível no iOS 16.4 ou mais recente. Foco e ajustes do iPhone podem silenciar os avisos.</small></div>}
     {mode === "loading" && <p className="muted small">Conferindo este aparelho…</p>}
     {mode === "unsupported" && <p className="info-box">Este navegador não oferece notificações. Os lembretes continuam na tela principal.</p>}

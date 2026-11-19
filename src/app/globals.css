@@ -956,3 +956,33 @@ a.button { text-decoration:none; }
 .archived-care>p { margin-top:16px; }
 .archived-care .care-row .message-actions { margin-top:12px; flex-wrap:wrap; }
 @media(max-width:650px) { .additional-fields { padding:12px; } .payment-totals>div { gap:12px; } .payment-totals span { overflow-wrap:anywhere; } .archived-care .message-actions>.button { flex:1; } }
+
+.appointment-date-field { position:relative; min-width:0; }
+.appointment-date-field>label { display:block; margin-bottom:8px; }
+.date-field-input { position:relative; }
+.date-field-input input { padding-right:38px; }
+.date-field-input>button { position:absolute; right:3px; top:3px; width:34px; height:34px; display:grid; place-items:center; color:var(--accent-dark); }
+.date-field-popover { position:absolute; top:100%; left:0; z-index:12; margin-top:7px; width:min(320px,calc(100vw - 56px)); border:1px solid var(--line); border-radius:14px; padding:12px; background:#fffdf8; box-shadow:0 12px 36px #5c493b25; }
+.date-field-popover .rdp-root { --rdp-accent-color:#8d765e; --rdp-accent-background-color:#f1eadd; --rdp-today-color:#8d765e; --rdp-day-width:40px; --rdp-day-height:40px; --rdp-day_button-width:38px; --rdp-day_button-height:38px; font-size:13px; margin:auto; }
+.date-field-popover .rdp-dropdowns { gap:4px; }
+.date-field-popover .rdp-dropdown { min-height:32px; padding:0; width:100%; }
+.date-field-popover .rdp-caption_label { font-size:13px; font-family:var(--sans); }
+.date-field-popover .rdp-day_button { padding:0; font-size:12px; }
+.date-field-popover table { width:auto; min-width:0; table-layout:fixed; }
+.date-field-popover th,.date-field-popover td { padding:0; border:0; background:transparent; text-align:center; }
+.date-field-popover th { padding:7px 0; font-weight:400; }
+.date-field-popover .rdp-day_button { margin:auto; }
+.date-field-today { display:block; width:100%; border-top:1px solid var(--line); padding:10px 0 0; margin-top:8px; color:var(--accent-dark); font-size:12px; }
+@media(max-width:650px) { .date-field-popover { position:relative; top:auto; left:auto; width:100%; } .date-field-popover .rdp-root { --rdp-day-width:38px; --rdp-day_button-width:36px; } }
+
+@media(max-width:650px) { .form-grid>.appointment-date-field { grid-column:1 / -1; } }
+
+.personal-event-card,.month-personal { display:flex; align-items:center; gap:7px; width:100%; padding:8px 10px; background:#fff0dc; border:1px solid #f0d5ad; border-radius:7px; color:#9a5b24; font-size:11px; line-height:1.5; text-align:left; }
+.personal-event-card svg { flex-shrink:0; }
+.personal-event-card span { overflow-wrap:anywhere; }
+.month-personal { font-size:9px; padding:4px 5px; }
+.notification-time { margin:18px 0; }
+
+.google-calendars { display:grid; gap:12px; margin:18px 0; }
+.google-calendars label { align-items:center; }
+.google-calendars small { color:var(--muted); font-size:10px; }

@@ -49,7 +49,7 @@ try {
     console.log("Conta autorizada vinculada ao ateliê, sem importar dados de exemplo.");
   } else if (action === "verify") {
     const rows = await client.query("select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'nail_%' order by tablename");
-    const protectedTables = rows.rows.length === 12 && rows.rows.every(r => r.rowsecurity);
+    const protectedTables = rows.rows.length === 13 && rows.rows.every(r => r.rowsecurity);
     if (!protectedTables) throw new Error("As tabelas não passaram na verificação de RLS.");
     const account = await client.query("select a.owner_id from public.nail_accounts a join auth.users u on u.id=a.owner_id where lower(u.email)=lower($1) and a.active", [process.env.SUPABASE_OWNER_EMAIL]);
     if (account.rowCount !== 1) throw new Error("A conta autorizada não foi vinculada.");
@@ -81,6 +81,12 @@ try {
     if (!aftercare.messages.some(m => m.appointmentId === checkAppointment && m.kind === "aftercare")) throw new Error("A marcação temporária do pós-atendimento falhou.");
     const deleted = await perform({ type: "appointment.delete", id: checkAppointment, refund: { id: randomUUID(), appointmentId: checkAppointment, date: "2020-01-03", method: "Pix" } });
     if (deleted.appointments.some(a => a.id === checkAppointment) || deleted.refunds.find(r => r.appointmentId === checkAppointment)?.amount !== 5000) throw new Error("A devolução temporária não conferiu.");
+    const personalId=randomUUID();
+    const withPersonal=await perform({type:"personal.save",event:{id:personalId,title:"Verificação pessoal (revertida)",start:"2020-01-02T12:00:00-03:00",end:"2020-01-02T13:00:00-03:00",allDay:false}});
+    if(!withPersonal.personalEvents.some(e=>e.id===personalId&&e.source==="manual"))throw new Error("O compromisso pessoal temporário falhou.");
+    const withTime=await perform({type:"notifications.settings",time:"08:35"});
+    if(withTime.notifications.time!=="08:35"||(await client.query("select public.nail_read_revision() as r")).rows[0].r!=checkRevision)throw new Error("A configuração temporária ou a revisão não conferiu.");
+    await perform({type:"personal.delete",id:personalId});
     await perform({ type: "client.delete", id: checkClient, appointmentIds: [], refunds: [] });
     await client.query("savepoint foreign_account");
     await client.query("select set_config('request.jwt.claim.sub',$1,true)", [randomUUID()]);
@@ -89,7 +95,7 @@ try {
     await client.query("rollback to savepoint foreign_account");
     if (!denied) throw new Error("Uma conta não autorizada conseguiu acessar o ateliê.");
     await client.query("rollback");
-    console.log(JSON.stringify({ protectedTables: 12, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true, additionalAndAftercareRolledBack: true }));
+    console.log(JSON.stringify({ protectedTables: 13, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true, additionalAndAftercareRolledBack: true, personalAndNotificationRolledBack:true }));
   } else throw new Error("Ação desconhecida.");
 } catch (error) {
   try { await client.query("rollback"); } catch {}

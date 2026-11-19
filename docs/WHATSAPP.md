@@ -10,7 +10,7 @@ No iPhone, o link comum pode abrir o WhatsApp pessoal. Não há garantia de esco
 
 ## Avisos no aplicativo
 
-Às 09h de Brasília, um dia antes, o atendimento entra na lista da tela principal e no sino. Permanece até a marcação manual de envio ou o início do atendimento. Cancelados, concluídos, ausências e atendimentos passados não entram. A lista atualiza com a tela aberta e ao retornar ao aplicativo. Agendamentos feitos com menos de um dia também aparecem quando já chegou o prazo.
+Às 07h de Brasília por padrão (horário ajustável em Configurações > Seus lembretes), um dia antes, o atendimento entra na lista da tela principal e no sino. Permanece até a marcação manual de envio ou o início do atendimento. Cancelados, concluídos, ausências e atendimentos passados não entram. A lista atualiza com a tela aberta e ao retornar ao aplicativo. Agendamentos feitos com menos de um dia também aparecem quando já chegou o prazo.
 
 ## Notificações no iPhone
 
@@ -23,7 +23,7 @@ O aviso exibe somente a quantidade de lembretes; não inclui nomes, preços ou t
 - Web Push/VAPID, sem API paga de WhatsApp e sem novo serviço de hospedagem.
 - O verificador roda no mesmo processo do Railway a cada minuto. A aplicação precisa permanecer ativa (`sleepApplication=false`) e com uma réplica.
 - Jobs são reservados por cinco minutos; falhas temporárias tentam novamente depois de dez minutos. A entrega é deduplicada por aparelho e contexto do atendimento. Uma falha após a entrega, antes do registro no banco, pode causar repetição; a tag da notificação agrupa os avisos.
-- O envio pode ocorrer alguns minutos após as 09h. A pendência na agenda independe da entrega da notificação.
+- O envio pode ocorrer alguns minutos após o horário configurado. A pendência na agenda independe da entrega da notificação.
 - Endpoint expirado (404/410) é removido; a profissional pode reativar no aparelho. Limite de cinco aparelhos por conta.
 - `PUSH_DATABASE_URL` usa um usuário dedicado, sem privilégios administrativos e sem leitura de clientes/agenda. Pode executar somente as funções de reservar e concluir jobs de push. A senha administrativa continua apenas no preparo local.
 - `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_DATABASE_URL` e `PUSH_WORKER_ENABLED=true` são configurações privadas do serviço. A chave pública é obtida após login; as demais nunca são enviadas ao navegador.

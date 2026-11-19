@@ -144,15 +144,15 @@ test("notification settings isolate users and the worker has no workspace access
   await as(owner);
 });
 
-test("scheduled push obeys the 09:00 boundary, leases jobs, deduplicates delivery and respects manual sends", async () => {
+test("scheduled push obeys the 07:00 boundary, leases jobs, deduplicates delivery and respects manual sends", async () => {
   async function claim(now) {
     await db.exec("reset role; update public.nail_push_subscriptions set retry_after=now()-interval '1 minute'; set role nail_push_worker");
     return (await db.query("select public.nail_claim_push(20,$1::timestamptz) as jobs",[now])).rows[0].jobs;
   }
   assert.equal((await claim("2026-12-13T12:00:00Z")).length,0);
-  assert.equal((await claim("2026-12-14T11:59:00Z")).length,0);
-  let jobs=await claim("2026-12-14T12:00:00Z"); assert.equal(jobs.length,1); assert.equal(jobs[0].items.length,1);
-  const leased=await db.query("select public.nail_claim_push(20,'2026-12-14T12:00:00Z') as jobs"); assert.equal(leased.rows[0].jobs.length,0);
+  assert.equal((await claim("2026-12-14T09:59:00Z")).length,0);
+  let jobs=await claim("2026-12-14T10:00:00Z"); assert.equal(jobs.length,1); assert.equal(jobs[0].items.length,1);
+  const leased=await db.query("select public.nail_claim_push(20,'2026-12-14T10:00:00Z') as jobs"); assert.equal(leased.rows[0].jobs.length,0);
   await db.query("select public.nail_complete_push($1,$2::jsonb,'delivered')",[jobs[0].id,JSON.stringify(jobs[0].items)]);
   assert.equal((await claim("2026-12-14T12:01:00Z")).length,0);
   await as(owner);
@@ -374,4 +374,72 @@ test('aftercare and cancellation receipts enforce status, owner and current cont
  const templates={confirmation:'Oi {cliente}',reminder:'Até {data}',aftercare:'Obrigada! {valor_base} + {adicional}',cancellation:'Cancelado: {data}'};w=await apply({type:'messages.templates',templates});
  w=await apply({type:'messages.templates',templates:{confirmation:'Olá {cliente}',reminder:'Até {data}'}});assert.equal(w.messageTemplates.aftercare,templates.aftercare);assert.equal(w.messageTemplates.cancellation,templates.cancellation);
  await as(other);const foreign=(await db.query('select public.nail_read_workspace() as w')).rows[0].w;await assert.rejects(apply({type:'message.sent',appointmentId:a.id,kind:'cancellation',context,sent:true},randomUUID(),foreign.revision),/INVALID_APPOINTMENT/);await as(owner);
+});
+
+test('notification time persists per account and the worker observes the configured local boundary',async()=>{
+ let w=await apply({type:'notifications.settings',time:'08:35'});assert.equal(w.notifications.time,'08:35');
+ for(const time of ['24:00','7:00','07:60','',null])await assert.rejects(apply({type:'notifications.settings',time}),/INVALID_TIME/);
+ const a={...base(),id:randomUUID(),date:'2040-01-02'};await apply({type:'appointment.save',appointment:a});
+ await db.query("select public.nail_push_subscription('save',$1::jsonb)",[JSON.stringify({...subscription,endpoint:'https://web.push.apple.com/configured-time'})]);
+ await db.exec('reset role; set role nail_push_worker');
+ assert.equal((await db.query("select public.nail_claim_push(20,'2040-01-01T11:34:59Z') as jobs")).rows[0].jobs.length,0);
+ await db.exec("reset role; update public.nail_push_subscriptions set retry_after=now()-interval '1 minute'; set role nail_push_worker");
+ const jobs=(await db.query("select public.nail_claim_push(20,'2040-01-01T11:35:00Z') as jobs")).rows[0].jobs;
+ assert.ok(jobs.some(j=>j.items.some(i=>i.appointmentId===a.id)));
+ await as(other);assert.equal((await db.query('select public.nail_read_workspace() as w')).rows[0].w.data.notifications.time,'07:00');
+ await as(owner);await apply({type:'notifications.settings',time:'07:00'});
+});
+
+test('manual personal events are owner-scoped and conflicts require confirmation, including restoration',async()=>{
+ const event={id:randomUUID(),title:'Consulta pessoal',start:'2035-01-03T12:00:00-03:00',end:'2035-01-03T13:00:00-03:00',allDay:false};
+ let w=await apply({type:'personal.save',event});assert.equal(w.personalEvents.find(e=>e.id===event.id).source,'manual');
+ const a={...base(),id:randomUUID(),date:'2035-01-03',time:'12:30',duration:30};
+ await assert.rejects(apply({type:'appointment.save',appointment:a}),/PERSONAL_OVERLAP/);
+ await apply({type:'appointment.save',appointment:{...a,overlapConfirmed:true}});
+ await apply({type:'appointment.status',id:a.id,status:'cancelled'});
+ await assert.rejects(apply({type:'appointment.status',id:a.id,status:'scheduled'}),/PERSONAL_OVERLAP/);
+ await apply({type:'appointment.status',id:a.id,status:'scheduled',overlapConfirmed:true});
+ await apply({type:'appointment.save',appointment:{...a,id:randomUUID(),time:'13:00'}});
+ await assert.rejects(apply({type:'personal.save',event:{...event,end:event.start}}),/check constraint/);
+ await as(other);let foreign=(await db.query('select public.nail_read_workspace() as w')).rows[0].w;
+ assert.equal(foreign.data.personalEvents.length,0);assert.equal((await db.query('select * from public.nail_personal_events')).rows.length,0);
+ await assert.rejects(apply({type:'personal.delete',id:event.id},randomUUID(),foreign.revision),/INVALID_PERSONAL_EVENT/);
+ assert.equal((await db.query('select public.nail_read_revision() as revision')).rows[0].revision,foreign.revision);
+ await assert.rejects(db.query('select * from nail_private.google_connections'),/permission denied/);
+ await as(owner);w=await apply({type:'personal.save',event:{...event,title:'Consulta atualizada'}});assert.equal(w.personalEvents.find(e=>e.id===event.id).title,'Consulta atualizada');
+ w=await apply({type:'personal.delete',id:event.id});assert.equal(w.personalEvents.some(e=>e.id===event.id),false);
+});
+
+test('cancellation releases one known start, preserves other starts and never adds an unknown time',async()=>{
+ const a={...base(),id:randomUUID(),date:'2035-02-01',time:'19:00',duration:60};
+ await apply({type:'availability.save',days:[{date:a.date,times:['09:00','20:00']}]});await apply({type:'appointment.save',appointment:a});
+ let w=await apply({type:'appointment.status',id:a.id,status:'cancelled'});assert.deepEqual(w.availability[a.date],['09:00','19:00','20:00']);
+ w=await apply({type:'appointment.status',id:a.id,status:'cancelled'});assert.deepEqual(w.availability[a.date],['09:00','19:00','20:00']);
+ const unknown={...a,id:randomUUID(),date:'2035-02-02',time:'00:00',timeUnknown:true};await apply({type:'appointment.save',appointment:unknown});
+ w=await apply({type:'appointment.status',id:unknown.id,status:'cancelled'});assert.equal(w.availability[unknown.date],undefined);
+});
+
+test('Google snapshots preserve stable identities, remove stale imports, respect leases and cannot alter manual events',async()=>{
+ async function google(action,data={}){const result=(await db.query('select public.nail_google($1,$2::jsonb) as r',[action,JSON.stringify(data)])).rows[0].r;if(Number.isSafeInteger(result?.revision))revision=result.revision;return result;}
+ async function ready(){await db.exec('reset role');await db.query("update nail_private.google_connections set last_sync=null,sync_until='-infinity' where owner_id=$1",[owner]);await as(owner);return google('claim');}
+ const manual={id:randomUUID(),title:'Manual preservado',start:'2036-01-01T09:00:00-03:00',end:'2036-01-01T10:00:00-03:00',allDay:false};await apply({type:'personal.save',event:manual});
+ assert.equal((await google('status')).connected,false);
+ const cipher='opaque-encrypted-test-credentials';await google('connect',{credentials:cipher});await google('select',{calendars:['personal']});
+ await assert.rejects(google('finish',{lease:null,events:[]}),/STALE_GOOGLE_SYNC/);
+ let claim=await google('claim');assert.equal(claim.credentials,cipher);assert.equal(await google('claim'),null);
+ const event={calendarId:'personal',googleId:'instance-1',calendarName:'Pessoal',title:'Evento do Google',start:manual.start,end:manual.end,allDay:false,url:'https://calendar.google.com/calendar/event?eid=test'};
+ let result=await google('finish',{lease:claim.lease,events:[event]});const firstRevision=result.revision;
+ let w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data,imported=w.personalEvents.find(e=>e.source==='google');
+ assert.ok(imported);assert.equal(JSON.stringify(w).includes(cipher),false);
+ await assert.rejects(apply({type:'personal.save',event:{...manual,id:imported.id}}),/GOOGLE_EVENT_READONLY/);
+ await assert.rejects(apply({type:'personal.delete',id:imported.id}),/INVALID_PERSONAL_EVENT/);
+ claim=await ready();result=await google('finish',{lease:claim.lease,events:[event]});assert.equal(result.revision,firstRevision);
+ claim=await ready();result=await google('finish',{lease:claim.lease,events:[{...event,title:'Mudou',start:'2036-01-01T10:00:00-03:00',end:'2036-01-01T11:00:00-03:00'}]});assert.equal(result.revision,firstRevision+1);
+ w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;assert.equal(w.personalEvents.find(e=>e.source==='google').id,imported.id);
+ await as(other);assert.equal(await google('credentials'),null);assert.equal((await google('status')).connected,false);await assert.rejects(db.query('select * from nail_private.google_connections'),/permission denied/);await as(owner);revision=result.revision;
+ claim=await ready();await google('select',{calendars:[]});await assert.rejects(google('finish',{lease:claim.lease,events:[event]}),/STALE_GOOGLE_SYNC/);
+ w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;assert.ok(w.personalEvents.some(e=>e.id===manual.id));assert.equal(w.personalEvents.some(e=>e.source==='google'),false);
+ await google('select',{calendars:['personal']});claim=await ready();await google('finish',{lease:claim.lease,events:[event]});claim=await ready();await google('finish',{lease:claim.lease,events:[]});
+ w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;assert.equal(w.personalEvents.some(e=>e.source==='google'),false);assert.ok(w.personalEvents.some(e=>e.id===manual.id));
+ await google('disconnect');assert.equal((await google('status')).connected,false);await apply({type:'personal.delete',id:manual.id});
 });

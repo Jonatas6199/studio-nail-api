@@ -1,0 +1,6 @@
+import {z} from 'zod';
+import {NextResponse} from 'next/server';
+import {getConfig} from '@/lib/config';
+import {authenticatedIdentity,AccessError} from '@/lib/supabase/workspace';
+import {googleError,googleRPC,syncGoogle} from '@/lib/google-server';
+export async function POST(request:Request){if(request.headers.get('origin')!==getConfig()?.appUrl)return NextResponse.json({message:'Origem não permitida.'},{status:403});try{const raw=await request.text();if(raw.length>1000)return NextResponse.json({message:"Solicitação muito grande."},{status:413});const input=z.object({force:z.boolean().optional()}).strict().parse(JSON.parse(raw||"{}"));const {supabase,ownerId}=await authenticatedIdentity();const status=await googleRPC(supabase,'status');if(!status.connected||!status.calendars.length)return NextResponse.json(status,{headers:{'Cache-Control':'private, no-store'}});return NextResponse.json(await syncGoogle(supabase,ownerId,input.force??false),{headers:{'Cache-Control':'private, no-store'}});}catch(error){return NextResponse.json({message:error instanceof AccessError?error.message:googleError(error)},{status:error instanceof AccessError?error.status:503,headers:{'Cache-Control':'private, no-store'}});}}

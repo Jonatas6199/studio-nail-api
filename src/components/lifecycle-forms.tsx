@@ -1,4 +1,5 @@
 "use client";
+import { defaultReceiptDate } from "@/lib/receipt-date";
 import { useState } from "react";
 import { Check, Trash2 } from "lucide-react";
 import { formatDate, money, paidFor, todayISO, uid, METHODS, type Appointment, type Payment, type Store } from "@/lib/model";
@@ -7,9 +8,10 @@ import { Button } from "./ui";
 
 export function CompleteAppointment({ store, appointment, onComplete, onBack }: { store: Store; appointment: Appointment; onComplete: (payment?: Payment, additional?: {amount:number;description:string}) => Promise<boolean>; onBack: () => void }) {
   const [hasAdditional,setHasAdditional]=useState(!!appointment.additionalPrice), [additionalValue,setAdditionalValue]=useState(String((appointment.additionalPrice??0)/100)), [description,setDescription]=useState(appointment.additionalDescription??"");
-  const [received,setReceived]=useState<string|null>(null), [date,setDate]=useState(todayISO), [method,setMethod]=useState("Pix"), [busy,setBusy]=useState(false), [error,setError]=useState("");
+  const [received,setReceived]=useState<string|null>(null), [dateOverride,setDate]=useState<string|null>(null), [method,setMethod]=useState("Pix"), [busy,setBusy]=useState(false), [error,setError]=useState("");
   const [paymentId]=useState(uid), base=appointment.price-(appointment.additionalPrice??0), extra=hasAdditional?Math.round(Number(additionalValue)*100):0;
   const total=base+extra, paid=paidFor(store,appointment.id), remaining=Math.max(0,total-paid);
+  const receiptKind=paid===0&&Math.round(Number(received??remaining/100)*100)<total?"deposit":"balance",date=dateOverride??defaultReceiptDate(receiptKind,appointment.date);
   async function finish(record:boolean) {
     if(busy)return;
     if(!appointment.pricePending&&(!Number.isSafeInteger(extra)||extra<0||hasAdditional&&extra===0||total>100000000||total<paid)){setError("Confira o adicional. O total precisa cobrir os valores já recebidos.");return;}
