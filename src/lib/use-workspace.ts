@@ -47,7 +47,7 @@ export function useWorkspace(initial: Workspace | undefined, demo: boolean, paus
       if(document.visibilityState!=="visible")return;
       if(typeof EventSource!=="undefined"){
         source=new EventSource("/api/workspace/events");source.onopen=()=>{connected=true;lastCheck=Date.now();void refresh();};source.onerror=()=>{connected=false;};
-        source.onmessage=event=>{try{const next=JSON.parse(event.data).revision;if(Number.isSafeInteger(next)&&next>revision.current){remoteRevision.current=Math.max(remoteRevision.current,next);clearTimeout(debounce);debounce=setTimeout(()=>void refresh(),150);}}catch{}};
+        source.onmessage=event=>{try{const data=JSON.parse(event.data),next=data.revision;if(data.branding===true)window.dispatchEvent(new Event("nail-brand-updated"));if(Number.isSafeInteger(next)&&next>revision.current){remoteRevision.current=Math.max(remoteRevision.current,next);clearTimeout(debounce);debounce=setTimeout(()=>void refresh(),150);}}catch{}};
       }
       lastCheck=Date.now();if(typeof EventSource==="undefined")void refresh();
     }

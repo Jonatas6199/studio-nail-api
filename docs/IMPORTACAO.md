@@ -6,7 +6,7 @@ Em **Recebimentos**, o lápis permite corrigir o sinal ou outro pagamento, inclu
 
 ## Importação da agenda 2026
 
-O importador desta etapa lê o formato da aba `Agenda 2026`, colunas Data, Início, Evento e Valor. A preparação não grava cadastros; gera um plano privado para conferir. A aplicação é uma transação única, verifica a revisão do ateliê, preserva os registros existentes e reconcilia quantidade e total dos recebimentos antes de confirmar. Um histórico privado por arquivo/linha evita reimportar os mesmos agendamentos.
+O importador desta etapa lê o formato da aba `Agenda 2026`, colunas Data, Início, Evento e Valor. A preparação não grava cadastros; gera um plano privado para conferir. A aplicação é uma transação única, verifica a revisão do studio, preserva os registros existentes e reconcilia quantidade e total dos recebimentos antes de confirmar. Um histórico privado por arquivo/linha evita reimportar os mesmos agendamentos.
 
 Regras aprovadas:
 
@@ -14,7 +14,7 @@ Regras aprovadas:
 - Zero: atendimento gratuito, sem criar recebimento.
 - Em branco: atendimento ainda não realizado, com procedimento e valor **A definir**. O valor desconhecido não é exibido como gratuito nem entra nos totais previstos; também não é apresentado como quitado no WhatsApp. No Excel, os campos de valor desconhecido ficam vazios.
 - Abaixo de R$ 120: Cutilagem Russa. R$ 120: alinhamento de lâmina. Entre R$ 120 e R$ 140: alinhamento e extra. R$ 140: alongamento. Acima disso: alongamento e extra. Os valores com centavos são preservados.
-- Os procedimentos continuam editáveis. Cadastros auxiliares ficam arquivados, sem substituir os procedimentos e preços atuais do ateliê.
+- Os procedimentos continuam editáveis. Cadastros auxiliares ficam arquivados, sem substituir os procedimentos e preços atuais do studio.
 - Usa-se a duração cadastrada do procedimento principal. Nos indefinidos, 90 minutos estimados. A duração histórica real não consta da origem; as observações informam a estimativa.
 - Registros sem início ficam identificados como **Horário não informado**. O horário técnico usado para armazenamento não é apresentado como horário real nem gera bloqueios ou lembretes. É possível completar a informação depois.
 - Datas anteriores à referência da importação: concluídos; na referência ou posteriores: agendados.

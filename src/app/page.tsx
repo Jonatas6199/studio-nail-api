@@ -12,7 +12,7 @@ export default async function Home() {
   try { workspace = await readWorkspace(); }
   catch (error) {
     if (error instanceof AccessError && error.status === 401) redirect("/login");
-    return <SetupScreen message={error instanceof AccessError ? error.message : "Não foi possível conectar ao seu ateliê."} />;
+    return <SetupScreen message={error instanceof AccessError ? error.message : "Não foi possível conectar ao seu studio."} />;
   }
   return <Studio initialWorkspace={workspace} />;
 }

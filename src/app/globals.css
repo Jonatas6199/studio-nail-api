@@ -1,4 +1,5 @@
 :root {
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --bg: #f8f7f4; --surface: #fffefa; --sidebar: #f0ebe3; --line: #e9e4dc;
   --text: #433b34; --muted: #7b7266; --accent: #93745d; --accent-dark: #765943;
   --accent-pale: #e9ded0; --sage: #687b60; --sage-bg: #edf1e8; --rose: #ad7f73;
@@ -451,8 +452,7 @@ td:last-child { padding-left: 0; padding-right: 12px; }
 .login-story-content .eyebrow { color: #aa8c65; font-size: 9px; }
 .login-story h1 { font-size: clamp(37px, 4.2vw, 65px); line-height: 1.16; letter-spacing: -1.3px; color: #8b704f; margin: 20px 0 30px; }
 .login-story-content > p:last-of-type { font-size: 12px; line-height: 2; color: #ad9779; }
-.login-flower { position: absolute; right: -80px; bottom: -60px; color: #cdb899; z-index: -1; transform: rotate(-15deg); }
-.login-flower > svg:last-child { position: absolute; top: 0; left: 0; }
+
 .login-story-footer { font-size: 9px; color: #ad9575; }
 .login-form-side { padding: 60px 40px 25px; display: flex; align-items: center; flex-direction: column; justify-content: center; position: relative; }
 .login-form { width: 340px; max-width: 100%; display: flex; flex-direction: column; gap: 19px; }
@@ -986,3 +986,50 @@ a.button { text-decoration:none; }
 .google-calendars { display:grid; gap:12px; margin:18px 0; }
 .google-calendars label { align-items:center; }
 .google-calendars small { color:var(--muted); font-size:10px; }
+
+
+/* Letícia Dalla identity. Small icons intentionally use an LD monogram. */
+.brand-logo { display:block; width:96px; height:96px; object-fit:contain; flex-shrink:0; mix-blend-mode:multiply; }
+.ld-monogram { display:inline-grid; place-items:center; font-family:Georgia,"Times New Roman",serif; font-weight:400; color:#bb8c2b; letter-spacing:-.12em; padding-right:.12em; font-size:28px; line-height:1; }
+.brand { flex-direction:column; gap:5px; padding:0 10px; margin-bottom:24px; text-align:center; }
+.brand .brand-logo { width:106px; height:106px; }
+.brand>.brand-name { font:400 25px/1.1 var(--serif); letter-spacing:-.5px; }
+.brand .brand-name small { font:500 8px/1.5 var(--sans); letter-spacing:2.4px; margin-top:8px; }
+.login-brand { gap:22px; }
+.login-brand .brand-logo { width:116px; height:116px; }
+.login-brand>.login-brand-name { font:400 30px/1.2 var(--serif); }
+.login-brand-name small,.login-mobile-brand small { display:block; font:500 9px/1.6 var(--sans); letter-spacing:3px; margin-top:9px; }
+.login-watermark { position:absolute; right:4px; bottom:-15px; z-index:-1; opacity:.12; pointer-events:none; }
+.login-watermark .ld-monogram { font-size:210px; }
+.loading-screen>.ld-monogram { font-size:48px; }
+.setup-screen>.brand-logo { width:130px; height:130px; margin:0 auto 18px; }
+.settings-card-heading>.ld-monogram { font-size:25px; }
+.brand-preview { display:grid; place-items:center; min-height:160px; border:1px solid var(--line); border-radius:10px; background:#fff; margin:18px 0; padding:12px; }
+.brand-preview img { width:140px; height:140px; object-fit:contain; mix-blend-mode:normal; }
+.brand-settings label { display:grid; gap:9px; font-size:12px; }
+.brand-settings input[type=file] { width:100%; padding:10px; font-size:12px; }
+.brand-settings input::file-selector-button { background:#f1eadd; border:0; color:#745c40; padding:8px 10px; border-radius:6px; margin-right:10px; cursor:pointer; }
+.main-footer>span:last-child { font-size:19px; }
+.main-footer small { font:400 10px var(--sans); }
+@media(max-height:900px) and (min-width:1001px) {
+  .brand { flex-direction:row; gap:10px; padding:0 4px; margin-bottom:20px; text-align:left; }
+  .brand .brand-logo { width:70px; height:70px; }
+  .brand>.brand-name { font-size:21px; white-space:nowrap; }
+  .brand .brand-name small { font-size:7px; letter-spacing:1.3px; margin-top:6px; }
+  .sidebar-studio { margin-bottom:20px; }
+  .sidebar-bottom { padding-top:16px; }
+  .sidebar-tip { padding:11px; margin-bottom:12px; }
+  .sidebar-tip-icon { display:none; }
+  .sidebar-tip strong { font-size:14px; }
+  .sidebar-tip p { margin:7px 0; }
+}
+@media(max-height:780px) and (min-width:1001px) {
+  .sidebar { padding-top:18px; }
+  .sidebar nav { gap:3px; }
+  .sidebar .nav-item { min-height:42px; padding:10px 14px; }
+  .sidebar-tip>strong,.sidebar-tip>p { display:none; }
+  .sidebar-tip { margin-bottom:4px; padding:8px 11px; }
+  .sidebar-profile { margin-top:8px; padding:14px 6px; }
+}
+@media(max-width:1000px) { .login-mobile-brand { font-size:23px; gap:14px; top:22px; } .login-mobile-brand .brand-logo { width:78px; height:78px; } .login-mobile-brand small { font-size:8px; margin-top:5px; letter-spacing:2px; } }
+@media(max-width:650px) { .brand .brand-logo { width:90px; height:90px; } .brand .brand-name { font-size:24px; } .brand-settings .message-actions { flex-wrap:wrap; } .brand-settings input[type=file] { font-size:11px; } }

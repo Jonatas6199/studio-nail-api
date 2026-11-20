@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Flower2, LockKeyhole, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
 import { signIn, requestRecovery, updatePassword } from "@/app/auth/actions";
+import {BrandLogo,Monogram} from "./brand";
 import { Button } from "./ui";
 
 export function AuthScreen({ reset = false, passwordUpdated = false, invalidLink = false }: { reset?: boolean; passwordUpdated?: boolean; invalidLink?: boolean }) {
@@ -13,7 +14,7 @@ export function AuthScreen({ reset = false, passwordUpdated = false, invalidLink
   const [resetState, resetAction, resetPending] = useActionState(updatePassword, { message: "" });
   const state = reset ? resetState : recover ? recoveryState : loginState;
   const pending = reset ? resetPending : recover ? recoveryPending : loginPending;
-  return <main className="login-page"><div className="login-story"><div className="login-brand"><Flower2 size={34} strokeWidth={1} /><span>ateliê<span className="brand-period">.</span></span></div><div className="login-story-content"><p className="eyebrow">FEITO PARA O SEU DIA A DIA</p><h1>Seu talento merece<br />um pouco mais<br />de leveza.</h1><p>Uma agenda organizada.<br />Um negócio cuidado.<br />Mais espaço para você.</p><div className="login-flower"><Flower2 size={230} strokeWidth={0.4} /><Sparkles size={38} strokeWidth={0.8} /></div></div><span className="login-story-footer">Um espaço para fazer seu ateliê florescer.</span></div><div className="login-form-side"><div className="login-mobile-brand"><Flower2 size={29} strokeWidth={1} /><span>ateliê.</span></div><form className="login-form" action={reset ? resetAction : recover ? recoveryAction : loginAction} aria-busy={pending}><span className="subtle-badge"><LockKeyhole size={11} />SEU ESPAÇO DE CUIDADO</span><h2>{reset ? "Um novo começo." : recover ? "Vamos recuperar seu acesso." : "Bom ter você aqui."}</h2><p>{reset ? "Escolha uma nova senha para o seu ateliê." : recover ? "Informe o e-mail da sua conta." : "Entre para cuidar da sua agenda."}</p>
+  return <main className="login-page"><div className="login-story"><div className="login-brand"><BrandLogo/><span className="login-brand-name">Nail Studio<small>LETÍCIA DALLA</small></span></div><div className="login-story-content"><p className="eyebrow">FEITO PARA O SEU DIA A DIA</p><h1>Seu talento merece<br />um pouco mais<br />de leveza.</h1><p>Uma agenda organizada.<br />Um negócio cuidado.<br />Mais espaço para você.</p><div className="login-watermark" aria-hidden="true"><Monogram/></div></div><span className="login-story-footer">Organização para o seu studio. Cuidado em cada detalhe.</span></div><div className="login-form-side"><div className="login-mobile-brand"><BrandLogo/><span>Nail Studio<small>LETÍCIA DALLA</small></span></div><form className="login-form" action={reset ? resetAction : recover ? recoveryAction : loginAction} aria-busy={pending}><span className="subtle-badge"><LockKeyhole size={11} />SEU ESPAÇO DE CUIDADO</span><h2>{reset ? "Um novo começo." : recover ? "Vamos recuperar seu acesso." : "Bom ter você aqui."}</h2><p>{reset ? "Escolha uma nova senha para o seu studio." : recover ? "Informe o e-mail da sua conta." : "Entre para cuidar da sua agenda."}</p>
     {passwordUpdated && !recover && <p className="auth-success" role="status">Senha atualizada. Entre com sua nova senha.</p>}
     {invalidLink && !recover && <p className="form-error" role="alert">O link é inválido ou expirou. Solicite um novo em “Esqueci minha senha”.</p>}
     {!reset && <label>E-mail<div className="input-with-icon"><Mail size={17} /><input name="email" type="email" autoComplete="username" required maxLength={254} placeholder="seuemail@exemplo.com" disabled={pending} /></div></label>}

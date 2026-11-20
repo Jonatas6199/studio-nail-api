@@ -31,7 +31,7 @@ export function Dialog({ title, subtitle, children, onClose, wide = false }: { t
     document.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", onKey); old?.focus(); };
   }, []);
-  return <div className="dialog-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><div ref={ref} className={`dialog ${wide ? "dialog-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabIndex={-1}><div className="dialog-heading"><div><p className="eyebrow">SEU ATELIÊ, ORGANIZADO</p><h2 id="dialog-title">{title}</h2>{subtitle && <p className="muted">{subtitle}</p>}</div><IconButton icon={X} label="Fechar janela" onClick={onClose} /></div>{children}</div></div>;
+  return <div className="dialog-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><div ref={ref} className={`dialog ${wide ? "dialog-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabIndex={-1}><div className="dialog-heading"><div><p className="eyebrow">SEU STUDIO, ORGANIZADO</p><h2 id="dialog-title">{title}</h2>{subtitle && <p className="muted">{subtitle}</p>}</div><IconButton icon={X} label="Fechar janela" onClick={onClose} /></div>{children}</div></div>;
 }
 export function EmptyState({ icon: Icon, title, text, action, onAction }: { icon: LucideIcon; title: string; text: string; action?: string; onAction?: () => void }) {
   return <div className="empty-state"><span className="empty-icon"><Icon size={29} strokeWidth={1.3} /></span><h3>{title}</h3><p>{text}</p>{action && <Button icon={Plus} variant="secondary" onClick={onAction}>{action}</Button>}</div>;

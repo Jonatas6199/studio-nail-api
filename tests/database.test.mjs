@@ -443,3 +443,20 @@ test('Google snapshots preserve stable identities, remove stale imports, respect
  w=(await db.query('select public.nail_read_workspace() as w')).rows[0].w.data;assert.equal(w.personalEvents.some(e=>e.source==='google'),false);assert.ok(w.personalEvents.some(e=>e.id===manual.id));
  await google('disconnect');assert.equal((await google('status')).connected,false);await apply({type:'personal.delete',id:manual.id});
 });
+
+test('public branding exposes only the image, requires the studio owner to change it and preserves private data',async()=>{
+ const png=Buffer.from('89504e470d0a1a0a00000000','hex').toString('base64');
+ await db.exec('reset role');await db.query("update public.nail_accounts set created_at='2000-01-01' where owner_id=$1",[owner]);await as(owner);
+ const result=(await db.query('select public.nail_set_brand_logo($1) as revision',[png])).rows[0].revision;revision=Number(result);
+ assert.equal(Buffer.from((await db.query('select public.nail_public_logo() as logo')).rows[0].logo,'base64').toString('base64'),png);
+ await assert.rejects(db.query('select public.nail_set_brand_logo($1)',[Buffer.from('not a png').toString('base64')]),/check constraint/);
+ await assert.rejects(db.query('select public.nail_set_brand_logo($1)',['a'.repeat(700001)]),/INVALID_LOGO/);
+ await as(other);await assert.rejects(db.query('select public.nail_set_brand_logo($1)',[png]),/BRANDING_OWNER_REQUIRED/);
+ await assert.rejects(db.query('select * from nail_private.branding'),/permission denied/);
+ await as(disabled);await assert.rejects(db.query('select public.nail_set_brand_logo($1)',[png]),/ACCOUNT_NOT_ALLOWED/);
+ await db.exec('reset role;set role anon');assert.ok((await db.query('select public.nail_public_logo() as logo')).rows[0].logo);
+ await assert.rejects(db.query('select public.nail_set_brand_logo(null)'),/permission denied/);
+ await assert.rejects(db.query('select public.nail_read_workspace()'),/permission denied/);
+ await as(owner);revision=Number((await db.query('select public.nail_set_brand_logo(null) as revision')).rows[0].revision);
+ assert.equal((await db.query('select public.nail_public_logo() as logo')).rows[0].logo,null);
+});

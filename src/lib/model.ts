@@ -84,5 +84,5 @@ export function createDemo(anchor: string): Store {
     { id: "e1", description: "Géis e esmaltes", amount: 18500, date: addDays(anchor, -2), category: "Insumos", method: "Pix" },
     { id: "e2", description: "Lixas e materiais descartáveis", amount: 6800, date: addDays(anchor, -4), category: "Insumos", method: "Cartão de débito" },
     { id: "e3", description: "Curso de nail art", amount: 15000, date: addDays(anchor, -6), category: "Cursos", method: "Pix" },
-  ], business: { name: "Ateliê Nail Studio", professional: "Sofia", phone: "(11) 99999-0000" } };
+  ], business: { name: "Nail Studio", professional: "Sofia", phone: "(11) 99999-0000" } };
 }

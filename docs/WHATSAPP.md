@@ -2,7 +2,7 @@
 
 Nos detalhes de um atendimento agendado, use **Preparar confirmação** ou **Preparar lembrete**. A prévia pode ser editada; Abrir WhatsApp abre a conversa e preenche o texto. A profissional toca em Enviar no WhatsApp. O aplicativo não faz disparos nem recebe confirmações de entrega ou leitura.
 
-Os modelos incluem nome, data, horário, procedimentos do agendamento, endereço do ateliê, valor combinado (inclusive alterações), sinal recebido e saldo. Pagamento integral é identificado. O endereço é cadastrado em Configurações > Seu negócio. Números brasileiros precisam de DDD; números estrangeiros usam + e código do país. Telefones incompletos bloqueiam a abertura da conversa.
+Os modelos incluem nome, data, horário, procedimentos do agendamento, endereço do studio, valor combinado (inclusive alterações), sinal recebido e saldo. Pagamento integral é identificado. O endereço é cadastrado em Configurações > Seu negócio. Números brasileiros precisam de DDD; números estrangeiros usam + e código do país. Telefones incompletos bloqueiam a abertura da conversa.
 
 No iPhone, o link comum pode abrir o WhatsApp pessoal. Não há garantia de escolha do Business por este link. Copiar mensagem permite colar o texto no Business. Não usamos esquemas não documentados para prometer abertura exclusiva de um dos aplicativos.
 
@@ -14,7 +14,7 @@ No iPhone, o link comum pode abrir o WhatsApp pessoal. Não há garantia de esco
 
 ## Notificações no iPhone
 
-Requer iOS 16.4 ou posterior. No Safari, use Compartilhar > Adicionar à Tela de Início, abra pelo ícone do Ateliê, entre na conta e acesse Configurações > Seus lembretes > Ativar notificações. A permissão é solicitada somente depois do toque. Testar notificação envia um aviso apenas ao aparelho atual. Desativar neste aparelho não afeta outros dispositivos.
+Requer iOS 16.4 ou posterior. No Safari, use Compartilhar > Adicionar à Tela de Início, abra pelo ícone do Nail Studio, entre na conta e acesse Configurações > Seus lembretes > Ativar notificações. A permissão é solicitada somente depois do toque. Testar notificação envia um aviso apenas ao aparelho atual. Desativar neste aparelho não afeta outros dispositivos.
 
 O aviso exibe somente a quantidade de lembretes; não inclui nomes, preços ou telefones na tela bloqueada. Tocá-lo abre a lista, protegida pelo login. Foco, permissões do iPhone, conexão e entrega do serviço de notificações podem adiar ou silenciar os avisos.
 
@@ -34,6 +34,6 @@ As migrações 002 e 003 são adicionais e preservam os cadastros existentes. Os
 
 ## Modelos personalizados
 
-Em Mensagens, edite separadamente os textos de confirmação e lembrete. Os botões inserem nome, data, horário, procedimentos, endereço, valor, sinal, saldo, resumo dos pagamentos e nome do ateliê. A prévia usa dados fictícios. Salvar não envia mensagens; cada abertura do WhatsApp continua exigindo a revisão e o envio manual.
+Em Mensagens, edite separadamente os textos de confirmação e lembrete. Os botões inserem nome, data, horário, procedimentos, endereço, valor, sinal, saldo, resumo dos pagamentos e nome do studio. A prévia usa dados fictícios. Salvar não envia mensagens; cada abertura do WhatsApp continua exigindo a revisão e o envio manual.
 
 O modelo Retorno usa nome da cliente, último procedimento, data do último atendimento concluído e dias sem atendimento. A marcação de envio é manual e permanece válida enquanto os dados desse atendimento e da cliente não mudarem. Clientes excluídas e agendamentos excluídos ficam fora dos novos alertas.

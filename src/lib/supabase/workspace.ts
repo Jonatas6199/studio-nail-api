@@ -16,7 +16,7 @@ export async function readWorkspace(): Promise<Workspace> {
   const supabase = await authenticatedSupabase();
   const { data, error } = await supabase.rpc("nail_read_workspace");
   if (error) {
-    if (error.code === "42501") throw new AccessError(403, "Esta conta não tem acesso a este ateliê.");
+    if (error.code === "42501") throw new AccessError(403, "Esta conta não tem acesso a este studio.");
     throw new AccessError(503, "Não foi possível carregar seus dados. Tente novamente.");
   }
   return data as Workspace;

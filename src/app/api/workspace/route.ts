@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         MESSAGE_CHANGED: ["Os dados deste atendimento mudaram. Atualize a mensagem antes de marcar o envio.", 409],
       };
       const match = messages[error.message];
-      if (error.code === "42501") return response({ message: "Esta conta não tem acesso a este ateliê." }, 403);
+      if (error.code === "42501") return response({ message: "Esta conta não tem acesso a este studio." }, 403);
       if (match) return response({ message: match[0], code: error.message }, match[1]);
       return response({ message: "Não foi possível salvar. Confira os dados e tente novamente." }, error.code?.startsWith("23") || error.code === "22023" ? 422 : 503);
     }

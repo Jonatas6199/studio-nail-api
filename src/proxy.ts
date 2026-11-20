@@ -24,4 +24,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/login", "/redefinir-senha", "/api/workspace/:path*", "/api/push", "/api/google/:path*", "/api/google", "/auth/:path*"] };
+export const config = { matcher: ["/", "/login", "/redefinir-senha", "/api/workspace/:path*", "/api/push", "/api/brand", "/api/google/:path*", "/api/google", "/auth/:path*"] };

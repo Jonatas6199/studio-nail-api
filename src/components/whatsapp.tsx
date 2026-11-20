@@ -32,7 +32,7 @@ export function WhatsAppMessage({ store, appointment, kind, onSent, onSettings }
     <div className="message-recipient"><span className="avatar sage"><MessageCircle size={22} /></span><div><strong>{context.client}</strong><small>{context.phone || "Sem telefone cadastrado"}</small></div></div>
     {appointmentNotice && context.timeUnknown && <p className="warning-box" role="alert">Defina o horário deste atendimento antes de preparar a mensagem.</p>}
     {!number && <p className="warning-box" role="alert">Cadastre um telefone válido com DDD na ficha da cliente para abrir o WhatsApp.</p>}
-    {appointmentNotice && !context.address.trim() && <div className="warning-box">Preencha o endereço do ateliê antes de abrir a mensagem.<button className="text-link" onClick={onSettings}>Ir às configurações</button></div>}
+    {appointmentNotice && !context.address.trim() && <div className="warning-box">Preencha o endereço do studio antes de abrir a mensagem.<button className="text-link" onClick={onSettings}>Ir às configurações</button></div>}
     <label>Mensagem para a cliente<textarea rows={kind === "cancellation" ? 6 : 14} maxLength={4000} value={message} onChange={e => { setMessage(e.target.value); setCopied(false); }} /></label>
     <div className="message-actions">
       {link ? <a className="button button-primary" href={link} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />Abrir WhatsApp</a> : <Button icon={MessageCircle} disabled>Abrir WhatsApp</Button>}

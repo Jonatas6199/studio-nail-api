@@ -1,4 +1,4 @@
-type Listener=(revision:number)=>void;
+type Listener=(revision:number,branding?:boolean)=>void;
 
 export class WorkspaceEvents {
   private listeners=new Map<string,Set<Listener>>();
@@ -8,9 +8,9 @@ export class WorkspaceEvents {
     group.add(listener);this.listeners.set(owner,group);
     return ()=>{group.delete(listener);if(!group.size)this.listeners.delete(owner);};
   }
-  publish(owner:string,revision:number) {
+  publish(owner:string,revision:number,branding=false) {
     if(!Number.isSafeInteger(revision)||revision<0)return;
-    for(const listener of this.listeners.get(owner)??[]){try{listener(revision);}catch{this.listeners.get(owner)?.delete(listener);}}
+    for(const listener of this.listeners.get(owner)??[]){try{listener(revision,branding);}catch{this.listeners.get(owner)?.delete(listener);}}
   }
 }
 const shared=globalThis as typeof globalThis&{nailWorkspaceEvents?:WorkspaceEvents};

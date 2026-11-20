@@ -13,7 +13,7 @@ export async function GET(request:Request) {
     const stream=new ReadableStream<Uint8Array>({
       start(controller) {
         let closed=false,unsubscribe=()=>{};
-        const send=(revision:number)=>{if(!closed)controller.enqueue(encoder.encode(`data: ${JSON.stringify({revision})}\n\n`));};
+        const send=(revision:number,branding=false)=>{if(!closed)controller.enqueue(encoder.encode(`data: ${JSON.stringify({revision,...(branding?{branding:true}:{})})}\n\n`));};
         const heartbeat=setInterval(()=>{if(!closed){try{controller.enqueue(encoder.encode(": ping\n\n"));}catch{stop();}}},25000);
         const timeout=setTimeout(()=>stop(),Math.max(1000,Math.min(300000,expiresAt-Date.now()-5000)));
         stop=()=>{if(closed)return;closed=true;clearInterval(heartbeat);clearTimeout(timeout);unsubscribe();request.signal.removeEventListener("abort",stop);try{controller.close();}catch{}};

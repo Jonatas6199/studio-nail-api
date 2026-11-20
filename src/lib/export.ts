@@ -3,7 +3,7 @@ import { STATUS, paidFor, type Store } from "./model";
 export async function exportWorkbook(store: Store, demo = false) {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = demo ? "Ateliê · Demonstração" : "Ateliê Nail Studio";
+  workbook.creator = demo ? "Nail Studio · Demonstração" : "Nail Studio";
   const sheets: { name: string; columns: string[]; rows: (string | number | null)[][] }[] = [
     { name: "Agendamentos", columns: ["Cliente", "Data", "Início", "Duração (min)", "Procedimentos", "Valor total (R$)", "Procedimento (R$)", "Adicional (R$)", "Descrição do adicional", "Recebido (R$)", "Pendente (R$)", "Status", "Observações"], rows: store.appointments.map(a => [store.clients.find(c => c.id === a.clientId)?.name ?? "", a.date, a.timeUnknown ? "Horário não informado" : a.time, a.duration, a.procedures.map(p => p.name).join(" + "), a.pricePending ? null : a.price / 100, a.pricePending ? null : (a.price-(a.additionalPrice??0))/100, (a.additionalPrice??0)/100, a.additionalDescription??"", paidFor(store, a.id) / 100, (a.pricePending ? null : (a.status === "cancelled" || a.status === "absent" ? 0 : Math.max(0, a.price - paidFor(store, a.id))) / 100), STATUS[a.status], a.notes]) },
     { name: "Clientes", columns: ["Nome", "Telefone", "Observações"], rows: store.clients.filter(c => !c.deletedAt).map(c => [c.name, c.phone, c.notes]) },
@@ -24,5 +24,5 @@ export async function exportWorkbook(store: Store, demo = false) {
   }
   const bytes = await workbook.xlsx.writeBuffer();
   const blob = new Blob([new Uint8Array(bytes)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = demo ? "atelie-dados-demonstracao.xlsx" : "atelie-dados.xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = demo ? "nail-studio-dados-demonstracao.xlsx" : "nail-studio-dados.xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

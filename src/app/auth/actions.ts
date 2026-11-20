@@ -18,7 +18,7 @@ export async function signIn(_previous: AuthState, form: FormData): Promise<Auth
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.data, password });
     if (error || !data.user) return { message: "Não foi possível entrar. Confira seu e-mail e senha." };
     const { data: account, error: accessError } = await supabase.from("nail_accounts").select("owner_id").eq("owner_id", data.user.id).eq("active", true).maybeSingle();
-    if (accessError || !account) { await supabase.auth.signOut({ scope: "local" }); return { message: "Esta conta ainda não tem acesso liberado ao ateliê." }; }
+    if (accessError || !account) { await supabase.auth.signOut({ scope: "local" }); return { message: "Esta conta ainda não tem acesso liberado ao studio." }; }
   } catch { return { message: "Não foi possível conectar. Tente novamente em alguns instantes." }; }
   redirect("/");
 }
@@ -52,7 +52,7 @@ export async function updatePassword(_previous: AuthState, form: FormData): Prom
     const { data: claims, error } = await supabase.auth.getClaims();
     if (error || !claims?.claims?.sub) return { message: "Seu link expirou. Solicite outro link para redefinir a senha." };
     const { data: account } = await supabase.from("nail_accounts").select("owner_id").eq("owner_id", claims.claims.sub).eq("active", true).maybeSingle();
-    if (!account) return { message: "Esta conta ainda não tem acesso liberado ao ateliê." };
+    if (!account) return { message: "Esta conta ainda não tem acesso liberado ao studio." };
     const { error: saveError } = await supabase.auth.updateUser({ password });
     if (saveError) return { message: "Não foi possível atualizar. Use uma senha diferente e tente novamente." };
     await supabase.auth.signOut({ scope: "local" });

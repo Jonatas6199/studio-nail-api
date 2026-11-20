@@ -4,9 +4,9 @@ self.addEventListener("activate", event => event.waitUntil(self.clients.claim())
 self.addEventListener("push", event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch {}
-  event.waitUntil(self.registration.showNotification(data.title || "Lembretes do ateliê", {
-    body: data.body || "Abra o ateliê para conferir os lembretes pendentes.",
-    icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: "atelie-reminders",
+  event.waitUntil(self.registration.showNotification(data.title || "Lembretes do studio", {
+    body: data.body || "Abra o studio para conferir os lembretes pendentes.",
+    icon: "/icons/icon-192.png?v=ld1", badge: "/icons/icon-192.png?v=ld1", tag: "atelie-reminders",
     data: { url: "/#lembretes" }
   }));
 });

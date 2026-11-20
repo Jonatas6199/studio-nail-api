@@ -19,7 +19,7 @@ O arquivo público `supabase/prod-ca-2021.crt` é o certificado raiz distribuíd
 1. Execute `npm run db:inspect` para conferir a conexão e os nomes de tabelas já existentes.
 2. Execute `npm run db:migrate`. As tabelas são `nail_accounts`, `nail_clients`, `nail_procedures`, `nail_appointments`, `nail_payments`, `nail_expenses`, `nail_availability` e `nail_requests`.
 3. Em Authentication > Users, crie a usuária autorizada e confirme seu e-mail. A própria profissional define a senha, sem compartilhá-la com o desenvolvedor.
-4. Execute `npm run db:provision`. Somente uma usuária já confirmada com o e-mail configurado será vinculada ao novo ateliê.
+4. Execute `npm run db:provision`. Somente uma usuária já confirmada com o e-mail configurado será vinculada ao novo studio.
 5. Execute `npm run db:verify`. O script verifica RLS e autorização; qualquer registro de verificação é revertido.
 
 Não há importação automática da demonstração nem de dados da API antiga. Sem uma linha ativa em `nail_accounts`, uma conta do Supabase não obtém acesso à aplicação, mesmo que o provedor aceite novos usuários.

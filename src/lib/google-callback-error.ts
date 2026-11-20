@@ -16,7 +16,7 @@ export function callbackErrorMessage(reason:string|null) {
     invalid_client:'O Google recusou as credenciais do aplicativo. Confira se o segredo configurado no Railway pertence ao cliente Studio Nail App.',
     invalid_grant:'A autorização do Google expirou ou já foi usada. Inicie uma nova conexão pelo botão abaixo.',
     expired_flow:'Esta tentativa de conexão expirou ou foi aberta em outro navegador. Inicie novamente pelo botão abaixo e conclua na mesma aba.',
-    session_expired:'Entre novamente no ateliê e depois conecte o Google Agenda.',
+    session_expired:'Entre novamente no studio e depois conecte o Google Agenda.',
     missing_permissions:'Permita a leitura dos eventos e da lista de calendários para concluir a conexão com o Google.',
     save_failed:'A autorização chegou, mas não foi possível salvar a conexão. Tente novamente.',
     exchange_failed:'Não foi possível concluir a autorização com o Google. Tente uma nova conexão.',

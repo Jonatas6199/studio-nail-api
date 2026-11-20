@@ -46,7 +46,7 @@ try {
     const user = await client.query("select id from auth.users where lower(email) = lower($1) and email_confirmed_at is not null", [process.env.SUPABASE_OWNER_EMAIL]);
     if (user.rowCount !== 1) throw new Error("Crie ou convide a conta autorizada em Supabase > Authentication > Users e confirme o e-mail antes de liberar o acesso.");
     await client.query("insert into public.nail_accounts(owner_id) values($1) on conflict(owner_id) do nothing", [user.rows[0].id]);
-    console.log("Conta autorizada vinculada ao ateliê, sem importar dados de exemplo.");
+    console.log("Conta autorizada vinculada ao studio, sem importar dados de exemplo.");
   } else if (action === "verify") {
     const rows = await client.query("select tablename, rowsecurity from pg_tables where schemaname = 'public' and tablename like 'nail_%' order by tablename");
     const protectedTables = rows.rows.length === 13 && rows.rows.every(r => r.rowsecurity);
@@ -88,14 +88,20 @@ try {
     if(withTime.notifications.time!=="08:35"||(await client.query("select public.nail_read_revision() as r")).rows[0].r!=checkRevision)throw new Error("A configuração temporária ou a revisão não conferiu.");
     await perform({type:"personal.delete",id:personalId});
     await perform({ type: "client.delete", id: checkClient, appointmentIds: [], refunds: [] });
+    const logo=await readFile(new URL('../public/brand/logo.png',import.meta.url));
+    checkRevision=Number((await client.query('select public.nail_set_brand_logo($1) as revision',[logo.toString('base64')])).rows[0].revision);
+    await client.query('set local role anon');
+    const publicLogo=(await client.query('select public.nail_public_logo() as logo')).rows[0].logo;
+    if(!publicLogo||!Buffer.from(publicLogo,'base64').equals(logo))throw new Error('A verificação temporária do logo falhou.');
+    await client.query('set local role authenticated');
     await client.query("savepoint foreign_account");
     await client.query("select set_config('request.jwt.claim.sub',$1,true)", [randomUUID()]);
     let denied = false;
     try { await client.query("select public.nail_read_workspace()"); } catch (e) { denied = e.code === "42501"; }
     await client.query("rollback to savepoint foreign_account");
-    if (!denied) throw new Error("Uma conta não autorizada conseguiu acessar o ateliê.");
+    if (!denied) throw new Error("Uma conta não autorizada conseguiu acessar o studio.");
     await client.query("rollback");
-    console.log(JSON.stringify({ protectedTables: 13, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true, additionalAndAftercareRolledBack: true, personalAndNotificationRolledBack:true }));
+    console.log(JSON.stringify({ protectedTables: 13, ownerAccess: true, otherAccountsDenied: true, idempotency: true, temporaryWriteRolledBack: true, completionAndRefundRolledBack: true, additionalAndAftercareRolledBack: true, personalAndNotificationRolledBack:true, brandUploadRolledBack:true }));
   } else throw new Error("Ação desconhecida.");
 } catch (error) {
   try { await client.query("rollback"); } catch {}
