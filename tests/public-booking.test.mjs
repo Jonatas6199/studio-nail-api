@@ -5,8 +5,8 @@ import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 const db=new PGlite(),owner=randomUUID(),other=randomUUID(),client=randomUUID(),short=randomUUID(),long=randomUUID();
 let day,last,past,beyond;
-const result=async()=>{await db.exec('set role anon');try{return (await db.query('select public.nail_public_booking() as data')).rows[0].data;}finally{await db.exec('reset role');}};
-const slots=(data,id,date=day)=>data.procedures.find(p=>p.id===id)?.availability.find(d=>d.date===date)?.times??[];
+const result=async()=>{await db.exec('set role anon');try{return (await db.query('select public.nail_public_times() as data')).rows[0].data;}finally{await db.exec('reset role');}};
+const slots=(data,date=day)=>data.availability.find(d=>d.date===date)?.times??[];
 before(async()=>{
  await db.exec("create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth to anon,authenticated;");
  const dir=new URL('../supabase/migrations/',import.meta.url);for(const file of (await readdir(dir)).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL(file,dir),'utf8'));
@@ -20,29 +20,29 @@ before(async()=>{
  await db.query("insert into public.nail_personal_events(owner_id,id,title,start_at,end_at,source) values($1,$2,'PRIVATE PERSONAL',($3::date+time '14:00') at time zone 'America/Sao_Paulo',($3::date+time '15:00') at time zone 'America/Sao_Paulo','manual')",[owner,randomUUID(),day]);
 });
 after(()=>db.close());
-test('anonymous projection exposes only public business, active procedures and free slots',async()=>{
- const data=await result();assert.deepEqual(Object.keys(data).sort(),['business','maxDate','procedures','timeZone','today']);
+test('anonymous projection exposes only public business and free starts, without procedures or prices',async()=>{
+ const data=await result();assert.deepEqual(Object.keys(data).sort(),['availability','business','maxDate','timeZone','today']);
  assert.deepEqual(Object.keys(data.business).sort(),['name','phone','professional']);
- assert.equal(data.procedures.length,2);assert.equal(data.timeZone,'America/Sao_Paulo');
+ assert(!('procedures' in data));assert.equal(data.timeZone,'America/Sao_Paulo');
  assert(!JSON.stringify(data).includes('PRIVATE'));assert(!JSON.stringify(data).includes(owner));assert(!JSON.stringify(data).includes(other));
- await db.exec('set role anon');await assert.rejects(db.query('select * from public.nail_clients'),/permission denied/);await assert.rejects(db.query('select public.nail_read_workspace()'),/permission denied/);await db.exec('reset role');
+ await db.exec('set role anon');await assert.rejects(db.query('select * from public.nail_clients'),/permission denied/);await assert.rejects(db.query('select public.nail_read_workspace()'),/permission denied/);await assert.rejects(db.query('select public.nail_public_booking()'),/permission denied/);await db.exec('reset role');
 });
-test('duration filters overlaps while adjacent ranges and midnight endings remain available',async()=>{
- const data=await result();assert.deepEqual(slots(data,short),['09:00','12:30','15:00','21:00','22:30']);assert.deepEqual(slots(data,long),['15:00','21:00']);
+test('free starts are independent of procedure duration and occupied or personal starts are excluded',async()=>{
+ const data=await result();assert.deepEqual(slots(data),['09:00','10:30','12:30','13:00','15:00','21:00','22:30']);await db.query("update public.nail_availability set times=array['11:00','11:30','12:30','14:00','14:30','15:00'] where owner_id=$1 and available_date=$2",[owner,day]);assert.deepEqual(slots(await result()),['12:30','15:00']);
 });
 test('dates are limited by the database to today through day 30, excluding elapsed starts',async()=>{
- const data=await result();assert(slots(data,short,last).includes('09:00'));assert.deepEqual(slots(data,short,past),[]);assert.deepEqual(slots(data,short,beyond),[]);
- await db.query('insert into public.nail_availability values($1,$2,array[\'00:00\'])',[owner,data.today]);assert.deepEqual(slots(await result(),short,data.today),[]);
+ const data=await result();assert(slots(data,last).includes('09:00'));assert.deepEqual(slots(data,past),[]);assert.deepEqual(slots(data,beyond),[]);
+ await db.query('insert into public.nail_availability values($1,$2,array[\'00:00\'])',[owner,data.today]);assert.deepEqual(slots(await result(),data.today),[]);
 });
 test('cancellation, soft deletion and personal commitments sync immediately without making reservations',async()=>{
  const count=Number((await db.query('select count(*) as n from public.nail_appointments')).rows[0].n);
  await result();await result();assert.equal(Number((await db.query('select count(*) as n from public.nail_appointments')).rows[0].n),count);
- await db.query("update public.nail_appointments set status='cancelled' where owner_id=$1",[owner]);assert(slots(await result(),short).includes('10:30'));
- await db.query("update public.nail_appointments set status='scheduled',deleted_at=now() where owner_id=$1",[owner]);assert(slots(await result(),short).includes('10:30'));
- await db.query('delete from public.nail_personal_events where owner_id=$1',[owner]);assert(slots(await result(),long).includes('13:00'));
+ await db.query("update public.nail_appointments set status='cancelled' where owner_id=$1",[owner]);assert(slots(await result()).includes('11:00'));
+ await db.query("update public.nail_appointments set status='scheduled',deleted_at=now() where owner_id=$1",[owner]);assert(slots(await result()).includes('11:00'));
+ await db.query('delete from public.nail_personal_events where owner_id=$1',[owner]);assert(slots(await result()).includes('14:00'));
 });
-test('unknown appointment times block that day; private and inactive procedures stay hidden',async()=>{
- await db.query("update public.nail_appointments set deleted_at=null,time_unknown=true,start_time='00:00' where owner_id=$1",[owner]);assert.deepEqual(slots(await result(),short),[]);
- await db.query('update public.nail_procedures set active=false where id=$1',[long]);assert.equal((await result()).procedures.length,1);
+test('unknown times block the day; free starts remain available with no active procedures',async()=>{
+ await db.query("update public.nail_appointments set deleted_at=null,time_unknown=true,start_time='00:00' where owner_id=$1",[owner]);assert.deepEqual(slots(await result()),[]);
+ await db.query('update public.nail_appointments set deleted_at=now() where owner_id=$1',[owner]);await db.query('update public.nail_procedures set active=false where owner_id=$1',[owner]);assert(slots(await result()).length>0);
  await db.query('update public.nail_accounts set active=false where owner_id=$1',[owner]);assert.equal(await result(),null);
 });
