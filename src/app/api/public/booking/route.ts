@@ -16,7 +16,7 @@ export async function GET(request:Request){
    const date=query.get('date'),time=query.get('time');
    if(!date||!time||query.size!==2||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return Response.json({message:'Selecione o dia e o horário.'},{status:400,headers});
    if(!data.availability.some((day:AvailableDay)=>day.date===date&&day.times.includes(time)))return Response.json({message:'Esse horário não está mais disponível. Escolha outro horário.'},{status:409,headers});
-   const message=`Olá, ${data.business.professional}! Vi sua agenda e gostaria de solicitar um atendimento em ${date.split('-').reverse().join('/')} às ${time}.\n\nPodemos combinar o procedimento e confirmar esse horário?`;
+   const message=`Vi sua agenda e gostaria de solicitar um atendimento em ${date.split('-').reverse().join('/')} às ${time}.`;
    const url=whatsappLink(data.business.phone,message);
    return url?Response.json({url},{headers}):Response.json({message:'O WhatsApp do studio está temporariamente indisponível.'},{status:503,headers});
   }
