@@ -6,6 +6,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { addDays } from "../src/lib/model.ts";
 import { clientLongIntervals, intervalContext, intervalReceipt } from "../src/lib/retention.ts";
 import { messageContext, messageReceipt } from "../src/lib/whatsapp.ts";
+import {replaceWeeklyAvailability} from '../src/lib/availability.ts';
+import {calendarEntries} from '../src/lib/calendar.ts';
 
 const owner = randomUUID(), other = randomUUID(), disabled = randomUUID();
 const customer = randomUUID(), procedure = randomUUID(), appointment = randomUUID();
@@ -459,4 +461,51 @@ test('public branding exposes only the image, requires the studio owner to chang
  await assert.rejects(db.query('select public.nail_read_workspace()'),/permission denied/);
  await as(owner);revision=Number((await db.query('select public.nail_set_brand_logo(null) as revision')).rows[0].revision);
  assert.equal((await db.query('select public.nail_public_logo() as logo')).rows[0].logo,null);
+});
+
+test('cancellation releases a booked start in both agendas, survives weekly changes and respects explicit removal',async()=>{
+ const date=(await db.query("select ((statement_timestamp() at time zone 'America/Sao_Paulo')::date+1)::text as date")).rows[0].date;
+ const p=randomUUID(),a={...base(),id:randomUUID(),date,time:'19:00',duration:60,price:10000,procedures:[{id:p,name:'Teste',price:10000,duration:60}]};
+ await apply({type:'procedure.save',procedure:{id:p,name:'Teste cancelamento',price:10000,duration:60,active:true,description:''}});
+ await apply({type:'availability.save',days:[{date,times:['11:00','15:00','19:00']}]});
+ await apply({type:'appointment.save',appointment:a,payment:{id:randomUUID(),appointmentId:a.id,amount:3000,date,method:'Pix',kind:'deposit'}});
+ async function published(){await db.exec('reset role;set role anon');const data=(await db.query('select public.nail_public_times() as data')).rows[0].data;await as(owner);return data.availability.find(d=>d.date===date)?.times??[];}
+ assert(!(await published()).includes('19:00'));
+ await apply({type:'availability.save',days:[{date,times:['11:00','15:00']}]});
+ const key=randomUUID(),expected=revision,command={type:'appointment.status',id:a.id,status:'cancelled'};
+ let w=await apply(command,key);w=await apply(command,key,expected);
+ assert.deepEqual(w.availability[date],['11:00','15:00','19:00']);assert.equal(w.payments.filter(p=>p.appointmentId===a.id).reduce((n,p)=>n+p.amount,0),3000);
+ assert(calendarEntries(w,date,[]).some(e=>e.kind==='free'&&e.time==='19:00'));assert((await published()).includes('19:00'));
+ for(const times of [['11:00','15:00'],[]]){
+  const next=replaceWeeklyAvailability(w,{[date]:times});w=await apply({type:'availability.save',days:[{date,times:next[date]}]});assert(w.availability[date].includes('19:00'));assert((await published()).includes('19:00'));
+ }
+ w=await apply({type:'availability.save',days:[{date,times:[]}]});
+ const next=replaceWeeklyAvailability(w,{[date]:['11:00','15:00']});w=await apply({type:'availability.save',days:[{date,times:next[date]}]});
+ assert(!w.availability[date].includes('19:00'));assert(!(await published()).includes('19:00'));
+});
+
+test('repair restores only missing future cancelled starts, audits changes and preserves payments',async()=>{
+ await db.exec('reset role;begin;drop table nail_private.cancelled_availability_repairs');
+ try{
+  const dir=new URL('../supabase/migrations/',import.meta.url),file='202611300016_restore_cancelled_availability.sql';
+  const owner=randomUUID(),inactive=randomUUID(),client=randomUUID(),otherClient=randomUUID();
+  await db.query('insert into auth.users values($1),($2)',[owner,inactive]);await db.query('insert into public.nail_accounts(owner_id,active) values($1,true),($2,false)',[owner,inactive]);
+  await db.query("insert into public.nail_clients(owner_id,id,name) values($1,$2,'Teste'),($3,$4,'Inativa')",[owner,client,inactive,otherClient]);
+  const day=(await db.query("select ((statement_timestamp() at time zone 'America/Sao_Paulo')::date+2)::text as date")).rows[0].date;
+  const past=(await db.query("select ((statement_timestamp() at time zone 'America/Sao_Paulo')::date-1)::text as date")).rows[0].date;
+  let paidId;
+  for(const [time,status,date,deleted,unknown,disabled] of [['19:00','cancelled',day,false,false,false],['19:00','cancelled',day,false,false,false],['11:00','cancelled',day,false,false,false],['15:00','scheduled',day,false,false,false],['16:00','cancelled',day,true,false,false],['00:00','cancelled',day,false,true,false],['18:00','cancelled',past,false,false,false],['17:00','cancelled',day,false,false,true]]){
+   const id=randomUUID();paidId??=id;
+   await db.query("insert into public.nail_appointments(owner_id,id,client_id,appointment_date,start_time,duration,procedures,price,status,deleted_at,time_unknown) values($1,$2,$3,$4,$5,30,'[{}]',10000,$6,case when $7 then now() else null end,$8)",[disabled?inactive:owner,id,disabled?otherClient:client,date,time,status,deleted,unknown]);
+  }
+  await db.query("insert into public.nail_availability values($1,$2,array['11:00','20:00'])",[owner,day]);
+  await db.query("insert into public.nail_payments(owner_id,id,appointment_id,amount,payment_date,method,kind) values($1,$2,$3,3000,$4,'Pix','deposit')",[owner,randomUUID(),paidId,day]);
+  const before=JSON.stringify((await db.query('select * from public.nail_payments order by id')).rows),appointments=JSON.stringify((await db.query('select * from public.nail_appointments order by id')).rows);
+  const sql=await readFile(new URL(file,dir),'utf8');await db.exec(sql.replace(/^begin;\s*/i,'').replace(/commit;\s*$/i,''));
+  const rows=(await db.query('select * from public.nail_availability where owner_id=$1',[owner])).rows;assert.equal(rows.length,1);assert.deepEqual(rows[0].times,['11:00','19:00','20:00']);
+  const repairs=(await db.query('select owner_id,available_date,start_time from nail_private.cancelled_availability_repairs where owner_id=$1',[owner])).rows;assert.equal(repairs.length,1);assert.equal(repairs[0].owner_id,owner);
+  assert.equal((await db.query('select revision from public.nail_accounts where owner_id=$1',[owner])).rows[0].revision,1);assert.equal((await db.query('select revision from public.nail_accounts where owner_id=$1',[inactive])).rows[0].revision,0);
+  assert.equal(JSON.stringify((await db.query('select * from public.nail_payments order by id')).rows),before);assert.equal(JSON.stringify((await db.query('select * from public.nail_appointments order by id')).rows),appointments);
+  await db.exec('set role anon');await assert.rejects(db.query('select * from nail_private.cancelled_availability_repairs'),/permission denied/);
+ }finally{await db.exec('rollback');await as(owner);}
 });

@@ -69,7 +69,7 @@ npm run build
 node scripts/check-public-access.mjs
 ```
 
-Há 72 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as treze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
+Há 83 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as treze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
 
 O fluxo de envio de e-mail de recuperação está implementado, mas o recebimento real da mensagem depende das URLs permitidas e do serviço de e-mail configurado no Supabase. Nenhum e-mail de teste foi enviado automaticamente.
 
@@ -150,7 +150,7 @@ Os tokens do Google são cifrados no servidor com AES-256-GCM e guardados em uma
 
 Novos sinais assumem a data do atendimento, inclusive na criação, recebimento parcial e conclusão; a data pode ser alterada. Correções de recebimentos existentes preservam a data já registrada. Para alinhar os sinais anteriores, `node scripts/align-deposits.mjs plan` mostra a contagem e impactos mensais; `apply` grava as datas antigas em auditoria privada e faz a correção transacional. O script recusa recebimentos cuja nova data seria posterior à devolução sem uma revisão explícita.
 
-Ao cancelar um atendimento com horário conhecido, seu início retorna à disponibilidade, sem duplicar outros inícios. A agenda continua ocultando esse horário livre se outro atendimento ou compromisso pessoal ocupar o mesmo período.
+Ao cancelar um atendimento com horário conhecido, seu início retorna à disponibilidade, sem duplicar outros inícios. Aplicar à semana e Copiar semana anterior preservam esses inícios enquanto continuarem na disponibilidade. Uma remoção explícita pela lixeira ou por Ajustar dia é respeitada nas próximas cópias. A migração `202611300016_restore_cancelled_availability.sql` recupera os inícios futuros cancelados ausentes e registra cada inclusão em auditoria privada, sem alterar atendimentos ou pagamentos. A agenda continua ocultando esse horário livre se outro atendimento ou compromisso pessoal ocupar o mesmo período.
 
 A atualização entre dispositivos usa SSE autenticado na própria aplicação Railway: envia somente o número da revisão, agrupando notificações próximas. As conexões são encerradas quando a aba fica oculta, renovadas a cada cinco minutos e limitadas a vinte por conta. A confirmação de revisão usa ETag/304, buscando a ficha completa apenas quando há mudança. Se o canal estiver indisponível, há conferência a cada minuto; em funcionamento, a conferência de segurança é a cada cinco minutos. Formulários abertos não são sobrescritos. Esse canal pressupõe a réplica única atual; antes de escalar para várias réplicas será necessário um canal compartilhado.
 
