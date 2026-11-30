@@ -43,7 +43,7 @@ async function refresh(){
   if(!selected||selected<data.today||selected>data.maxDate||!times(selected).length){selected=data.availability[0]?.date??data.today;time='';}
   if(!times(selected).includes(time))time='';
   month=selected.slice(0,7);
-  status(data.availability.length?'':'Não há horários livres nos próximos 30 dias.');
+  status(data.availability.length?'':'Não há horários livres nos próximos 60 dias.');
  }catch(e){data=null;time='';status('Não foi possível atualizar a agenda. Toque em “Atualizar horários” para tentar novamente.');}finally{loading=false;render();}})();
  try{await refreshPromise;}finally{refreshPromise=null;}
 }
