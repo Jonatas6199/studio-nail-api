@@ -69,7 +69,7 @@ npm run build
 node scripts/check-public-access.mjs
 ```
 
-Há 83 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as treze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
+Há 86 testes de validação, isolamento, confirmação de conflitos, transações, valores e controle de revisão, executados em PostgreSQL isolado com PGlite. No Supabase real, foram verificadas as treze tabelas protegidas, a negação de acesso anônimo, o isolamento de contas e uma gravação revertida. O login real foi realizado pela usuária, e o salvamento autenticado pela interface foi conferido após recarregar a página.
 
 O fluxo de envio de e-mail de recuperação está implementado, mas o recebimento real da mensagem depende das URLs permitidas e do serviço de e-mail configurado no Supabase. Nenhum e-mail de teste foi enviado automaticamente.
 
@@ -164,3 +164,5 @@ O sistema usa o nome Nail Studio e a marca LD da Letícia Dalla. O logo original
 Configurações > Identidade do studio permite pré-visualizar e substituir o logo do menu e do login, ou restaurar o original. Aceita PNG, JPEG e WebP estáticos de até 4 MB; o servidor limita a resolução de entrada, normaliza para PNG de até 512 × 512 e remove metadados. A imagem normalizada fica no banco existente, em `nail_private.branding`, sem novo serviço de armazenamento. A imagem de marca é pública para aparecer antes do login; informações da conta, clientes e agenda continuam privadas. Somente a primeira conta provisionada e ativa do sistema pode alterar a marca global. A migração é `202611190013_studio_branding.sql`.
 
 A consulta pública retorna apenas o PNG, com ETag e cache curto em memória. Alterações exigem sessão e origem válida; notificam os outros dispositivos pelo canal existente, e o retorno à tela também renova o logo. A demonstração salva seu logo somente no navegador e não altera a conta real. Os modelos de mensagens mostram `{studio}` no editor e preservam o campo interno antigo para manter compatibilidade com modelos já cadastrados.
+
+O Resumo mensal do Financeiro mostra Concluídos como realizados/total marcado (agendados e concluídos, sem cancelamentos/faltas). A coluna Clientes conta IDs únicos atendidos/IDs únicos com horário marcado. No total do histórico ou do ano selecionado, as clientes são deduplicadas em todo o período, em vez de somar as contagens mensais. Meses com somente agendamentos futuros também aparecem. Recebimentos e devoluções continuam seguindo suas datas financeiras.

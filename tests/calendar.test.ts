@@ -23,8 +23,8 @@ test('month navigation handles leap years and year boundaries with Monday-first 
 test('monthly totals count completed appointments separately from receipt dates, including deposits on cancellations',()=>{
  const s=createDemo('2026-11-15');s.appointments=s.appointments.slice(0,2);s.appointments[0].date='2025-12-31';s.appointments[0].status='completed';s.appointments[1].status='cancelled';
  s.payments=[{id:'p',appointmentId:s.appointments[1].id,amount:5000,date:'2026-01-01',kind:'deposit',method:'Pix'},{id:'zero',appointmentId:s.appointments[0].id,amount:0,date:'2026-02-01',kind:'deposit',method:'Pix'}];
- assert.deepEqual(monthlySummary(s),[{month:'2025-12',completed:1,received:0,refunded:0},{month:'2026-01',completed:0,received:5000,refunded:0}]);
- assert.deepEqual(monthlySummary(s,'2026'),[{month:'2026-01',completed:0,received:5000,refunded:0}]);assert.deepEqual(monthlySummary(s,'2024'),[]);
+ assert.deepEqual(monthlySummary(s).map(({month,completed,received,refunded})=>({month,completed,received,refunded})),[{month:'2025-12',completed:1,received:0,refunded:0},{month:'2026-01',completed:0,received:5000,refunded:0}]);
+ assert.deepEqual(monthlySummary(s,'2026').map(({month,completed,received,refunded})=>({month,completed,received,refunded})),[{month:'2026-01',completed:0,received:5000,refunded:0}]);assert.deepEqual(monthlySummary(s,'2024'),[]);
 });
 test('custom templates render data without interpreting inserted braces and preserve unknown/free payment states',()=>{
  const s=createDemo('2026-11-15'),c=messageContext(s,s.appointments[1]);

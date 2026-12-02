@@ -25,10 +25,16 @@ export function calendarEntries(store: Store,date: string,visible: Appointment[]
 }
 
 export function monthlySummary(store:Store,year="all") {
-  const rows=new Map<string,{month:string;completed:number;received:number;refunded:number}>();
-  const get=(date:string)=>{const month=date.slice(0,7);if(year!=="all"&&!month.startsWith(`${year}-`))return null;if(!rows.has(month))rows.set(month,{month,completed:0,received:0,refunded:0});return rows.get(month)!;};
-  for(const a of store.appointments)if(a.status==="completed"){const row=get(a.date);if(row)row.completed++;}
+  const rows=new Map<string,{month:string;completed:number;booked:number;received:number;refunded:number;completedClients:Set<string>;bookedClients:Set<string>}>();
+  const get=(date:string)=>{const month=date.slice(0,7);if(year!=="all"&&!month.startsWith(`${year}-`))return null;if(!rows.has(month))rows.set(month,{month,completed:0,booked:0,received:0,refunded:0,completedClients:new Set(),bookedClients:new Set()});return rows.get(month)!;};
+  for(const a of store.appointments)if(a.status==="completed"||a.status==="scheduled"){const row=get(a.date);if(row){row.booked++;row.bookedClients.add(a.clientId);if(a.status==="completed"){row.completed++;row.completedClients.add(a.clientId);}}}
   for(const p of store.payments){if(p.amount<=0)continue;const row=get(p.date);if(row)row.received+=p.amount;}
   for(const refund of store.refunds??[]){const row=get(refund.date);if(row)row.refunded+=refund.amount;}
-  return [...rows.values()].sort((a,b)=>a.month.localeCompare(b.month));
+  return [...rows.values()].sort((a,b)=>a.month.localeCompare(b.month)).map(r=>({...r,completedClients:r.completedClients.size,bookedClients:r.bookedClients.size}));
+}
+
+export function monthlySummaryTotals(store:Store,year="all",rows=monthlySummary(store,year)) {
+ const completedClients=new Set<string>(),bookedClients=new Set<string>();
+ for(const a of store.appointments)if((year==='all'||a.date.startsWith(`${year}-`))&&(a.status==='scheduled'||a.status==='completed')){bookedClients.add(a.clientId);if(a.status==='completed')completedClients.add(a.clientId);}
+ return {...rows.reduce((t,r)=>({completed:t.completed+r.completed,booked:t.booked+r.booked,received:t.received+r.received,refunded:t.refunded+r.refunded}),{completed:0,booked:0,received:0,refunded:0}),completedClients:completedClients.size,bookedClients:bookedClients.size};
 }

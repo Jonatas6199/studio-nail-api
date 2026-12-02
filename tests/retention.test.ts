@@ -68,7 +68,7 @@ test('deletion preserves the original receipt and accounts for the refund in its
   s.appointments = [a]; s.payments = [{ id: 'payment', appointmentId: a.id, date: '2026-10-01', amount: 7000, method: 'Pix', kind: 'deposit' }]; s.expenses = [];
   const next = deleteLocally(s, [a], [{ id: 'refund', appointmentId: a.id, date: '2026-11-18', method: 'Dinheiro' }]);
   assert.equal(next.appointments.length, 0); assert.equal(next.payments[0].amount, 7000); assert.equal(next.payments[0].deletedAppointment, true);
-  assert.deepEqual(monthlySummary(next), [{ month: '2026-10', completed: 0, received: 7000, refunded: 0 }, { month: '2026-11', completed: 0, received: 0, refunded: 7000 }]);
+  assert.deepEqual(monthlySummary(next).map(({month,completed,received,refunded})=>({month,completed,received,refunded})), [{ month: '2026-10', completed: 0, received: 7000, refunded: 0 }, { month: '2026-11', completed: 0, received: 0, refunded: 7000 }]);
   assert.equal(financeTotals(next, '2026-11-01', '2026-11-30').refunded, 7000);
 });
 
